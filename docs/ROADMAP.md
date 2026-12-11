@@ -33,6 +33,8 @@
 - `/api/health` проверяет и базу.
 - CORS для домена фронта и превью, `trust proxy`, конфигурация через env + `.env.example`.
 - GitHub Actions: job деплоя из `main` (миграции → deploy hook Render → `wrangler pages deploy`).
+- `APP_VERSION` = SHA выкатываемого коммита в ответе `/api/health`.
+- Хвосты M1 в `apps/api`: Vitest 4 → 5 (вместе с проверкой SWC-плагина для DI), убрать собственный Prettier и скрипт `format`, `@types/node` → 26, закрыть `npm audit` (`minimatch` через `@nestjs/cli`).
 
 **Готово, когда:** публичный URL фронта показывает «API: ok, DB: ok»; push в `main` с зелёным CI сам выкатывает обе части.
 **От тебя:** создать аккаунты и проекты в GitHub, Cloudflare, Render, Neon; положить секреты (подготовлю пошаговую инструкцию).

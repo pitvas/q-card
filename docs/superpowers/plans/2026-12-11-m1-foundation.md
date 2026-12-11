@@ -59,7 +59,7 @@ q-card/
 **Files:**
 - Create: `.gitignore`, `.prettierignore`, `.prettierrc`, `.editorconfig`, `.nvmrc`, `package.json`
 
-- [ ] **Step 1: Инициализировать git и создать ветки `main` → `dev` → `m1-foundation`**
+- [x] **Step 1: Инициализировать git и создать ветки `main` → `dev` → `m1-foundation`**
 
 ```bash
 cd /Users/piotr/Desktop/q-card && git init -b main
@@ -72,7 +72,7 @@ Expected: `Initialized empty Git repository in /Users/piotr/Desktop/q-card/.git/
 
 Это единственный прямой коммит в `main` за весь проект: ветке `dev` нужна точка отсчёта. Вся дальнейшая работа M1 идёт в `m1-foundation`.
 
-- [ ] **Step 2: Создать `.gitignore`**
+- [x] **Step 2: Создать `.gitignore`**
 
 ```gitignore
 node_modules/
@@ -87,7 +87,7 @@ coverage/
 .claude/settings.local.json
 ```
 
-- [ ] **Step 3: Создать `.prettierrc` и `.prettierignore`**
+- [x] **Step 3: Создать `.prettierrc` и `.prettierignore`**
 
 `.prettierrc`:
 ```json
@@ -108,7 +108,7 @@ coverage
 package-lock.json
 ```
 
-- [ ] **Step 4: Создать `.editorconfig` и `.nvmrc`**
+- [x] **Step 4: Создать `.editorconfig` и `.nvmrc`**
 
 `.editorconfig`:
 ```ini
@@ -134,7 +134,7 @@ trim_trailing_whitespace = false
 26
 ```
 
-- [ ] **Step 5: Создать корневой `package.json`**
+- [x] **Step 5: Создать корневой `package.json`**
 
 ```json
 {
@@ -157,17 +157,17 @@ trim_trailing_whitespace = false
 }
 ```
 
-- [ ] **Step 6: Установить зависимости**
+- [x] **Step 6: Установить зависимости**
 
 Run: `npm install`
 Expected: `added N packages` без ошибок; появился `package-lock.json`.
 
-- [ ] **Step 7: Проверить окружение**
+- [x] **Step 7: Проверить окружение**
 
 Run: `node -v && npx prettier --version && npx tsc -v`
 Expected: `v26.x`, `3.x`, `Version 6.0.x`
 
-- [ ] **Step 8: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 8: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add .gitignore .prettierignore .prettierrc .editorconfig .nvmrc package.json package-lock.json
@@ -182,7 +182,7 @@ git commit -m "chore: initialize npm workspaces monorepo"
 - Create: `packages/shared/package.json`, `packages/shared/tsconfig.json`, `packages/shared/tsconfig.build.json`
 - Create: `packages/shared/src/health.spec.ts`, `packages/shared/src/health.ts`, `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Создать `packages/shared/package.json`**
+- [x] **Step 1: Создать `packages/shared/package.json`**
 
 ```json
 {
@@ -212,7 +212,7 @@ git commit -m "chore: initialize npm workspaces monorepo"
 }
 ```
 
-- [ ] **Step 2: Создать `packages/shared/tsconfig.json` и `tsconfig.build.json`**
+- [x] **Step 2: Создать `packages/shared/tsconfig.json` и `tsconfig.build.json`**
 
 `tsconfig.json`:
 ```json
@@ -243,7 +243,7 @@ git commit -m "chore: initialize npm workspaces monorepo"
 }
 ```
 
-- [ ] **Step 3: Написать падающий тест `packages/shared/src/health.spec.ts`**
+- [x] **Step 3: Написать падающий тест `packages/shared/src/health.spec.ts`**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -267,17 +267,17 @@ describe('healthResponseSchema', () => {
 });
 ```
 
-- [ ] **Step 4: Установить зависимости пакета**
+- [x] **Step 4: Установить зависимости пакета**
 
 Run: `npm install`
 Expected: установлены `zod`, `vitest`, `oxlint`; `node_modules/@q-card/shared` — симлинк на `packages/shared`.
 
-- [ ] **Step 5: Убедиться, что тест падает**
+- [x] **Step 5: Убедиться, что тест падает**
 
 Run: `npm test -w @q-card/shared`
 Expected: FAIL — `Failed to resolve import "./health.js"` (или `Cannot find module`).
 
-- [ ] **Step 6: Реализовать `packages/shared/src/health.ts`**
+- [x] **Step 6: Реализовать `packages/shared/src/health.ts`**
 
 ```ts
 import { z } from 'zod';
@@ -291,28 +291,28 @@ export const healthResponseSchema = z.object({
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 ```
 
-- [ ] **Step 7: Создать публичный вход `packages/shared/src/index.ts`**
+- [x] **Step 7: Создать публичный вход `packages/shared/src/index.ts`**
 
 ```ts
 export { healthResponseSchema, type HealthResponse } from './health.js';
 ```
 
-- [ ] **Step 8: Убедиться, что тесты проходят**
+- [x] **Step 8: Убедиться, что тесты проходят**
 
 Run: `npm test -w @q-card/shared`
 Expected: PASS — `3 passed`.
 
-- [ ] **Step 9: Собрать пакет**
+- [x] **Step 9: Собрать пакет**
 
 Run: `npm run build -w @q-card/shared && ls packages/shared/dist`
 Expected: `health.d.ts health.js index.d.ts index.js` (+ `.map`), без `health.spec.*`.
 
-- [ ] **Step 10: Линт**
+- [x] **Step 10: Линт**
 
 Run: `npm run lint -w @q-card/shared`
 Expected: `Found 0 warnings and 0 errors.`
 
-- [ ] **Step 11: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 11: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add packages/shared package.json package-lock.json
@@ -329,14 +329,14 @@ git commit -m "feat(shared): add package with health response schema"
 - Create: `apps/api/src/health/health.controller.spec.ts`, `apps/api/src/health/health.controller.ts`, `apps/api/src/configure-app.ts`, `apps/api/test/health.e2e-spec.ts`
 - Modify (replace): `apps/api/src/app.module.ts`, `apps/api/src/main.ts`, `apps/api/package.json` (через `npm pkg`)
 
-- [ ] **Step 1: Сгенерировать проект**
+- [x] **Step 1: Сгенерировать проект**
 
 ```bash
 mkdir -p apps && cd apps && npx -y @nestjs/cli@12.0.15 new api --skip-git --skip-install --package-manager npm --strict --type esm --no-observe --skip-skills --no-interactive && cd ..
 ```
 Expected: создана `apps/api` с `nest-cli.json`, `vitest.config.ts`, `vitest.config.e2e.ts`, `.oxlintrc.json`, `src/`, `test/`.
 
-- [ ] **Step 2: Убрать лишнее из шаблона**
+- [x] **Step 2: Убрать лишнее из шаблона**
 
 ```bash
 rm apps/api/AGENTS.md apps/api/.prettierrc \
@@ -347,12 +347,12 @@ npm pkg set "dependencies.@q-card/shared=*" "devDependencies.typescript=~6.0.3" 
 ```
 Почему: `AGENTS.md` и `@nestjs/mau` (деплой на платформу Nest) нам не нужны; `.prettierrc` заменяется корневым; TypeScript закрепляем на 6.0, как у Angular.
 
-- [ ] **Step 3: Установить зависимости**
+- [x] **Step 3: Установить зависимости**
 
 Run: `npm install`
 Expected: без ошибок; `apps/api/node_modules` может отсутствовать — зависимости поднимаются в корень.
 
-- [ ] **Step 4: Написать падающий unit-тест `apps/api/src/health/health.controller.spec.ts`**
+- [x] **Step 4: Написать падающий unit-тест `apps/api/src/health/health.controller.spec.ts`**
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -390,12 +390,12 @@ describe('HealthController', () => {
 });
 ```
 
-- [ ] **Step 5: Убедиться, что тест падает**
+- [x] **Step 5: Убедиться, что тест падает**
 
 Run: `npm test -w api`
 Expected: FAIL — `Cannot find module './health.controller.js'` (или `Failed to resolve import`).
 
-- [ ] **Step 6: Реализовать `apps/api/src/health/health.controller.ts`**
+- [x] **Step 6: Реализовать `apps/api/src/health/health.controller.ts`**
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
@@ -410,12 +410,12 @@ export class HealthController {
 }
 ```
 
-- [ ] **Step 7: Убедиться, что unit-тесты проходят**
+- [x] **Step 7: Убедиться, что unit-тесты проходят**
 
 Run: `npm test -w api`
 Expected: PASS — `3 passed`.
 
-- [ ] **Step 8: Написать падающий e2e-тест `apps/api/test/health.e2e-spec.ts`**
+- [x] **Step 8: Написать падающий e2e-тест `apps/api/test/health.e2e-spec.ts`**
 
 ```ts
 import type { INestApplication } from '@nestjs/common';
@@ -451,12 +451,12 @@ describe('GET /api/health (e2e)', () => {
 });
 ```
 
-- [ ] **Step 9: Убедиться, что e2e падает**
+- [x] **Step 9: Убедиться, что e2e падает**
 
 Run: `npm run test:e2e -w api`
 Expected: FAIL — `Cannot find module '../src/configure-app.js'`.
 
-- [ ] **Step 10: Создать `apps/api/src/configure-app.ts`**
+- [x] **Step 10: Создать `apps/api/src/configure-app.ts`**
 
 ```ts
 import type { INestApplication } from '@nestjs/common';
@@ -470,7 +470,7 @@ export function configureApp(app: INestApplication): void {
 }
 ```
 
-- [ ] **Step 11: Заменить `apps/api/src/app.module.ts`**
+- [x] **Step 11: Заменить `apps/api/src/app.module.ts`**
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -482,7 +482,7 @@ import { HealthController } from './health/health.controller.js';
 export class AppModule {}
 ```
 
-- [ ] **Step 12: Заменить `apps/api/src/main.ts`**
+- [x] **Step 12: Заменить `apps/api/src/main.ts`**
 
 ```ts
 import { NestFactory } from '@nestjs/core';
@@ -497,12 +497,12 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-- [ ] **Step 13: Убедиться, что e2e и unit проходят**
+- [x] **Step 13: Убедиться, что e2e и unit проходят**
 
 Run: `npm test -w api && npm run test:e2e -w api`
 Expected: PASS — `3 passed`, затем `2 passed`.
 
-- [ ] **Step 14: Собрать и проверить вручную**
+- [x] **Step 14: Собрать и проверить вручную**
 
 ```bash
 npm run build -w api
@@ -513,12 +513,12 @@ kill $API_PID
 ```
 Expected: `{"status":"ok","version":"dev"}`
 
-- [ ] **Step 15: Линт**
+- [x] **Step 15: Линт**
 
 Run: `npm run lint -w api`
 Expected: `Found 0 warnings and 0 errors.`
 
-- [ ] **Step 16: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 16: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add apps/api package.json package-lock.json
@@ -536,14 +536,14 @@ git commit -m "feat(api): scaffold NestJS app with /api/health"
 - Modify (replace): `apps/web/src/app/app.config.ts`, `apps/web/src/app/app.ts`, `apps/web/src/app/app.html`, `apps/web/src/app/app.scss`, `apps/web/src/app/app.spec.ts`
 - Modify: `apps/web/package.json` (через `npm pkg`), `apps/web/angular.json` (через `ng config`)
 
-- [ ] **Step 1: Сгенерировать проект**
+- [x] **Step 1: Сгенерировать проект**
 
 ```bash
 cd apps && npx -y @angular/cli@22.3.1 new web --directory web --routing --style=scss --ssr=false --zoneless --ai-config=none --package-manager=npm --skip-install --commit=false --defaults && cd ..
 ```
 Expected: создана `apps/web`; внутри **нет** `.git` (CLI видит, что мы уже в git-репозитории). Проверка: `test ! -d apps/web/.git && echo ok` → `ok`.
 
-- [ ] **Step 2: Убрать дубли корневых настроек и подготовить скрипты**
+- [x] **Step 2: Убрать дубли корневых настроек и подготовить скрипты**
 
 ```bash
 rm -rf apps/web/.editorconfig apps/web/.prettierrc apps/web/.gitignore apps/web/.vscode
@@ -551,17 +551,17 @@ npm pkg delete devDependencies.prettier -w web
 npm pkg set "scripts.test=ng test --watch=false" "dependencies.@q-card/shared=*" -w web
 ```
 
-- [ ] **Step 3: Установить зависимости**
+- [x] **Step 3: Установить зависимости**
 
 Run: `npm install`
 Expected: без ошибок.
 
-- [ ] **Step 4: Прогнать сгенерированные тесты (базовая линия)**
+- [x] **Step 4: Прогнать сгенерированные тесты (базовая линия)**
 
 Run: `npm test -w web`
 Expected: PASS — `2 passed` (тесты шаблона `App`). Если CLI ответит `Unknown argument: watch`, заменить скрипт: `npm pkg set "scripts.test=ng test --no-watch" -w web` и повторить.
 
-- [ ] **Step 5: Написать падающий тест `apps/web/src/app/health/health.service.spec.ts`**
+- [x] **Step 5: Написать падающий тест `apps/web/src/app/health/health.service.spec.ts`**
 
 ```ts
 import { provideHttpClient } from '@angular/common/http';
@@ -598,12 +598,12 @@ describe('HealthService', () => {
 });
 ```
 
-- [ ] **Step 6: Убедиться, что тест падает**
+- [x] **Step 6: Убедиться, что тест падает**
 
 Run: `npm test -w web`
 Expected: FAIL — не найден модуль `./health.service`.
 
-- [ ] **Step 7: Реализовать `apps/web/src/app/health/health.service.ts`**
+- [x] **Step 7: Реализовать `apps/web/src/app/health/health.service.ts`**
 
 ```ts
 import { HttpClient } from '@angular/common/http';
@@ -624,12 +624,12 @@ export class HealthService {
 }
 ```
 
-- [ ] **Step 8: Убедиться, что тесты сервиса проходят**
+- [x] **Step 8: Убедиться, что тесты сервиса проходят**
 
 Run: `npm test -w web`
 Expected: PASS — тесты `HealthService` зелёные (тесты шаблона `App` пока тоже).
 
-- [ ] **Step 9: Заменить `apps/web/src/app/app.config.ts`**
+- [x] **Step 9: Заменить `apps/web/src/app/app.config.ts`**
 
 ```ts
 import { provideHttpClient, withFetch } from '@angular/common/http';
@@ -642,7 +642,7 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-- [ ] **Step 10: Заменить тест `apps/web/src/app/app.spec.ts` (падающий)**
+- [x] **Step 10: Заменить тест `apps/web/src/app/app.spec.ts` (падающий)**
 
 ```ts
 import { provideHttpClient } from '@angular/common/http';
@@ -680,12 +680,12 @@ describe('App', () => {
 });
 ```
 
-- [ ] **Step 11: Убедиться, что тест падает**
+- [x] **Step 11: Убедиться, что тест падает**
 
 Run: `npm test -w web`
 Expected: FAIL — в разметке нет `[data-testid="api-status"]` (`expected undefined to be 'API: ok (1.2.3)'`) и/или `Expected one matching request for criteria "Match URL: /api/health", found none`.
 
-- [ ] **Step 12: Заменить `apps/web/src/app/app.ts`**
+- [x] **Step 12: Заменить `apps/web/src/app/app.ts`**
 
 ```ts
 import { Component, inject } from '@angular/core';
@@ -713,7 +713,7 @@ export class App {
 }
 ```
 
-- [ ] **Step 13: Заменить `apps/web/src/app/app.html` и очистить `app.scss`**
+- [x] **Step 13: Заменить `apps/web/src/app/app.html` и очистить `app.scss`**
 
 `app.html` (полностью заменяет шаблон-заглушку):
 ```html
@@ -732,12 +732,12 @@ main {
 }
 ```
 
-- [ ] **Step 14: Убедиться, что все тесты web проходят**
+- [x] **Step 14: Убедиться, что все тесты web проходят**
 
 Run: `npm test -w web`
 Expected: PASS — `4 passed` (2 × `HealthService`, 2 × `App`).
 
-- [ ] **Step 15: Настроить dev-прокси**
+- [x] **Step 15: Настроить dev-прокси**
 
 `apps/web/proxy.conf.json`:
 ```json
@@ -752,12 +752,12 @@ Expected: PASS — `4 passed` (2 × `HealthService`, 2 × `App`).
 Run: `cd apps/web && npx ng config projects.web.architect.serve.options.proxyConfig proxy.conf.json && cd ../..`
 Expected: в `apps/web/angular.json` у `serve` появилось `"options": { "proxyConfig": "proxy.conf.json" }`.
 
-- [ ] **Step 16: Собрать**
+- [x] **Step 16: Собрать**
 
 Run: `npm run build -w web`
 Expected: `Application bundle generation complete.`; артефакты в `apps/web/dist/web/browser`.
 
-- [ ] **Step 17: Проверить вручную**
+- [x] **Step 17: Проверить вручную**
 
 В двух терминалах:
 ```bash
@@ -768,7 +768,7 @@ npm start -w web
 ```
 Открыть `http://localhost:4200` → на странице `API: ok (dev)`. Остановить оба процесса (Ctrl+C).
 
-- [ ] **Step 18: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 18: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add apps/web package.json package-lock.json
@@ -782,24 +782,24 @@ git commit -m "feat(web): scaffold Angular app showing API health"
 **Files:**
 - Generate/Modify: `apps/web/eslint.config.js`, `apps/web/angular.json` (target `lint`), `apps/web/package.json`
 
-- [ ] **Step 1: Добавить angular-eslint**
+- [x] **Step 1: Добавить angular-eslint**
 
 Run: `cd apps/web && npx ng add angular-eslint@22.8.0 --skip-confirmation && cd ../..`
 Expected: создан `apps/web/eslint.config.js`, в `angular.json` появился target `lint`, в devDependencies — `angular-eslint`, `eslint`, `typescript-eslint`.
 
-- [ ] **Step 2: Добавить npm-скрипт и выровнять зависимости**
+- [x] **Step 2: Добавить npm-скрипт и выровнять зависимости**
 
 ```bash
 npm pkg set "scripts.lint=ng lint" -w web
 npm install
 ```
 
-- [ ] **Step 3: Прогнать линт**
+- [x] **Step 3: Прогнать линт**
 
 Run: `npm run lint -w web`
 Expected: `All files pass linting.` Если есть ошибки в сгенерированном или нашем коде — исправить код (не отключать правила), повторить.
 
-- [ ] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add apps/web package.json package-lock.json
@@ -813,7 +813,7 @@ git commit -m "chore(web): add angular-eslint"
 **Files:**
 - Modify (replace): `package.json`
 
-- [ ] **Step 1: Заменить корневой `package.json` (devDependencies — сохранить то, что уже добавил npm, если версии новее)**
+- [x] **Step 1: Заменить корневой `package.json` (devDependencies — сохранить то, что уже добавил npm, если версии новее)**
 
 ```json
 {
@@ -840,17 +840,17 @@ git commit -m "chore(web): add angular-eslint"
 ```
 Почему `build` по цепочке: оба приложения импортируют `@q-card/shared` из `dist`, поэтому он собирается первым.
 
-- [ ] **Step 2: Отформатировать весь репозиторий единым стилем**
+- [x] **Step 2: Отформатировать весь репозиторий единым стилем**
 
 Run: `npm run format && npm run format:check`
 Expected: `All matched files use Prettier code style!`
 
-- [ ] **Step 3: Полная проверка**
+- [x] **Step 3: Полная проверка**
 
 Run: `npm run lint && npm test && npm run build`
 Expected: линт — без ошибок во всех трёх пакетах; тесты — shared `3 passed`, api `3 passed`, web `4 passed`, api e2e `2 passed`; сборка — все три пакета собраны.
 
-- [ ] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add -u && git add package.json
@@ -864,12 +864,12 @@ git commit -m "chore: add root scripts and unify formatting"
 **Files:**
 - Modify: `package.json`
 
-- [ ] **Step 1: Установить concurrently**
+- [x] **Step 1: Установить concurrently**
 
 Run: `npm install -D concurrently@^10.1.0`
 Expected: `concurrently` в корневых devDependencies.
 
-- [ ] **Step 2: Добавить скрипты `predev` и `dev`**
+- [x] **Step 2: Добавить скрипты `predev` и `dev`**
 
 ```bash
 npm pkg set "scripts.predev=npm run build -w @q-card/shared"
@@ -877,12 +877,12 @@ npm pkg set "scripts.dev=concurrently -k -n shared,api,web -c blue,green,magenta
 ```
 Почему `predev`: API и web стартуют сразу и должны найти уже собранный `dist` пакета `shared`; дальше `tsc --watch` пересобирает его при изменениях.
 
-- [ ] **Step 3: Проверить**
+- [x] **Step 3: Проверить**
 
 Run: `npm run dev`
 Expected: три процесса с префиксами `[shared]`, `[api]`, `[web]`; `http://localhost:4200` показывает `API: ok (dev)`. Остановить Ctrl+C (флаг `-k` гасит все три).
 
-- [ ] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 4: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add package.json package-lock.json
@@ -896,7 +896,7 @@ git commit -m "chore: run shared, api and web with one dev command"
 **Files:**
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Создать `.github/workflows/ci.yml`**
+- [x] **Step 1: Создать `.github/workflows/ci.yml`**
 
 ```yaml
 name: CI
@@ -926,12 +926,12 @@ jobs:
       - run: npm run build
 ```
 
-- [ ] **Step 2: Повторить шаги CI локально с чистой установкой**
+- [x] **Step 2: Повторить шаги CI локально с чистой установкой**
 
 Run: `rm -rf node_modules && npm ci && npm run format:check && npm run lint && npm test && npm run build`
 Expected: все команды завершаются с кодом 0.
 
-- [ ] **Step 3: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 3: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add .github/workflows/ci.yml
@@ -947,7 +947,7 @@ git commit -m "ci: add format, lint, test and build workflow"
 **Files:**
 - Create: `README.md`
 
-- [ ] **Step 1: Создать `README.md`**
+- [x] **Step 1: Создать `README.md`**
 
 ````markdown
 # q-card
@@ -993,12 +993,12 @@ npm run dev        # shared (watch) + api :3000 + web :4200
 | `npm run format` | Форматирование Prettier |
 ````
 
-- [ ] **Step 2: Проверить форматирование**
+- [x] **Step 2: Проверить форматирование**
 
 Run: `npm run format:check`
 Expected: `All matched files use Prettier code style!` (если нет — `npm run format`).
 
-- [ ] **Step 3: Checkpoint (коммит в ветке этапа при зелёных проверках)**
+- [x] **Step 3: Checkpoint (коммит в ветке этапа при зелёных проверках)**
 
 ```bash
 git add README.md
@@ -1009,8 +1009,8 @@ git commit -m "docs: add README"
 
 ## Критерий готовности M1
 
-- [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — всё зелёное.
-- [ ] `npm run dev` → `http://localhost:4200` показывает `API: ok (dev)`.
-- [ ] Ответ `/api/health` проверяется **одной и той же** схемой `healthResponseSchema` в тестах API и в клиенте.
-- [ ] В `apps/web` и `apps/api` нет собственных `.git`, `.prettierrc`, `.editorconfig`.
-- [ ] TypeScript во всех пакетах — `6.0.x`: `npm ls typescript` не показывает версий 7.x.
+- [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — всё зелёное.
+- [x] `npm run dev` → `http://localhost:4200` показывает `API: ok (dev)`.
+- [x] Ответ `/api/health` проверяется **одной и той же** схемой `healthResponseSchema` в тестах API и в клиенте.
+- [x] В `apps/web` и `apps/api` нет собственных `.git`, `.prettierrc`, `.editorconfig`.
+- [x] TypeScript во всех пакетах — `6.0.x`: `npm ls typescript` не показывает версий 7.x.
