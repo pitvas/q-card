@@ -64,7 +64,9 @@ q-card/
 **Files:**
 - Modify: `apps/api/package.json`, `package.json` (корень), `package-lock.json` (через npm)
 
-- [ ] **Step 1: Обновить зависимости `apps/api` и убрать собственный Prettier**
+> **Исполнено с отклонением (2026-12-11):** `apps/web` закреплял `typescript-eslint` точной версией 8.72.2, чей `typescript-estree` тянул `minimatch` 10.2.6 (уязвим). Вместо override для `@typescript-eslint/typescript-estree` поднят `typescript-eslint` до 8.75.0 (`npm pkg set "devDependencies.typescript-eslint=8.75.0" -w web`, исправление из `npm audit`, peer `typescript <6.1`). Override остался только для `@nestjs/cli`. Lockfile держал `minimatch@11.0.9`, поэтому после `npm install` понадобился `npm update minimatch`. Итог: все `minimatch` — 11.0.12, `found 0 vulnerabilities`.
+
+- [x] **Step 1: Обновить зависимости `apps/api` и убрать собственный Prettier**
 
 ```bash
 npm pkg delete scripts.format devDependencies.prettier -w api
@@ -72,7 +74,7 @@ npm pkg set "devDependencies.vitest=^5.1.2" "devDependencies.@vitest/coverage-v8
 ```
 Почему: форматирование — корневым Prettier (`npm run format`); Vitest 5 и `@types/node` 26 — решения §9 и §11.
 
-- [ ] **Step 2: Закрыть `npm audit` точечными `overrides`**
+- [x] **Step 2: Закрыть `npm audit` точечными `overrides`**
 
 `@nestjs/cli@12.0.15` (последняя 12.x) и `@typescript-eslint/typescript-estree@8.75.0` закрепляют `minimatch@11.0.9` точной версией; уязвимости GHSA-3924-r96c-gp9w и GHSA-c859-jr93-m5j4 исправлены в 11.0.12. Добавить в корневой `package.json` (после `devDependencies`):
 
@@ -88,7 +90,7 @@ npm pkg set "devDependencies.vitest=^5.1.2" "devDependencies.@vitest/coverage-v8
 ```
 Точечно, а не глобально: другие пакеты могут зависеть от `minimatch` 3.x/9.x, глобальный override сломал бы их.
 
-- [ ] **Step 3: Установить и проверить**
+- [x] **Step 3: Установить и проверить**
 
 ```bash
 npm install
@@ -97,7 +99,7 @@ npm audit
 ```
 Expected: `vitest@5.1.x`, `@types/node@26.x`, все `minimatch` — `11.0.12`; `found 0 vulnerabilities`.
 
-- [ ] **Step 4: Прогнать тесты и сборку API**
+- [x] **Step 4: Прогнать тесты и сборку API**
 
 Run: `npm run build -w @q-card/shared && npm test -w api && npm run test:e2e -w api && npm run build -w api && npm run lint -w api`
 Expected: `3 passed`, `2 passed`, сборка без ошибок, `Found 0 warnings and 0 errors.`
