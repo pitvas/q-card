@@ -33,17 +33,44 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ WEB_ORIGIN: 'q-card.pages.dev' })).toThrow();
   });
 
+  const PROD_DB = 'postgresql://u:p@ep-x-pooler.neon.tech/db?sslmode=verify-full';
+
   it('requires DATABASE_URL and WEB_ORIGIN in production', () => {
     expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL/);
-    expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://u:p@h/db' }),
-    ).toThrow(/WEB_ORIGIN/);
+    expect(() => loadEnv({ NODE_ENV: 'production', DATABASE_URL: PROD_DB })).toThrow(/WEB_ORIGIN/);
     expect(
       loadEnv({
         NODE_ENV: 'production',
-        DATABASE_URL: 'postgresql://u:p@h/db',
+        DATABASE_URL: PROD_DB,
         WEB_ORIGIN: 'https://q-card.pages.dev',
       }).NODE_ENV,
     ).toBe('production');
+  });
+
+  it('requires a verified TLS connection to the database in production', () => {
+    for (const url of ['postgresql://u:p@h/db', 'postgresql://u:p@h/db?sslmode=require']) {
+      expect(() =>
+        loadEnv({
+          NODE_ENV: 'production',
+          DATABASE_URL: url,
+          WEB_ORIGIN: 'https://q-card.pages.dev',
+        }),
+      ).toThrow(/sslmode=verify-full/);
+    }
+  });
+
+  it.each([
+    ['plain http', 'http://q-card.pages.dev'],
+    ['a path', 'https://q-card.pages.dev/app'],
+    ['userinfo', 'https://user@q-card.pages.dev'],
+    ['a bare public suffix', 'https://pages.dev'],
+  ])('rejects a production WEB_ORIGIN with %s', (_label, origin) => {
+    expect(() =>
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: PROD_DB, WEB_ORIGIN: origin }),
+    ).toThrow(/WEB_ORIGIN/);
+  });
+
+  it('refuses to run on Render unless NODE_ENV is production', () => {
+    expect(() => loadEnv({ RENDER: 'true' })).toThrow(/NODE_ENV/);
   });
 });

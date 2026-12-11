@@ -13,6 +13,7 @@
 3. Dashboard → Connect: скопировать две строки подключения:
    - **pooled** (переключатель «Connection pooling» включён, хост содержит `-pooler`) — для Render (`DATABASE_URL`);
    - **direct** (pooling выключен) — для миграций в GitHub (`DATABASE_URL_UNPOOLED`).
+4. В обеих строках заменить `sslmode=require` на `sslmode=verify-full` и убрать `&channel_binding=require`, если он есть: API в проде без `verify-full` не стартует — проверка сертификата Neon не должна зависеть от версии драйвера `pg`.
 
 ## 2. Render (API)
 

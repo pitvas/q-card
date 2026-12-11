@@ -121,14 +121,14 @@ git push -u origin m2-prod-skeleton
 - Modify: `apps/api/package.json` (зависимость `zod`)
 - Create: `apps/api/src/config/env.spec.ts`, `apps/api/src/config/env.ts`, `apps/api/src/config/env.module.ts`
 
-- [ ] **Step 1: Добавить `zod` в зависимости API**
+- [x] **Step 1: Добавить `zod` в зависимости API**
 
 ```bash
 npm pkg set "dependencies.zod=^4.6.7" -w api && npm install
 ```
 Почему: API валидирует env своей схемой; полагаться на `zod`, пришедший транзитивно через `@q-card/shared`, нельзя.
 
-- [ ] **Step 2: Написать падающий тест `apps/api/src/config/env.spec.ts`**
+- [x] **Step 2: Написать падающий тест `apps/api/src/config/env.spec.ts`**
 
 ```ts
 import { loadEnv } from './env.js';
@@ -181,12 +181,12 @@ describe('loadEnv', () => {
 });
 ```
 
-- [ ] **Step 3: Убедиться, что тест падает**
+- [x] **Step 3: Убедиться, что тест падает**
 
 Run: `npm test -w api -- src/config`
 Expected: FAIL — `Failed to resolve import "./env.js"` (или `Cannot find module`).
 
-- [ ] **Step 4: Реализовать `apps/api/src/config/env.ts`**
+- [x] **Step 4: Реализовать `apps/api/src/config/env.ts`**
 
 ```ts
 import * as z from 'zod';
@@ -227,12 +227,12 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
 }
 ```
 
-- [ ] **Step 5: Убедиться, что тесты проходят**
+- [x] **Step 5: Убедиться, что тесты проходят**
 
 Run: `npm test -w api -- src/config`
 Expected: PASS — `6 passed`. Если `toThrow(/DATABASE_URL/)` не совпал из-за формата сообщения `ZodError` — проверь, что `path` попадает в текст ошибки (`error.message` у Zod 4 — JSON со списком issues), и не ослабляй проверку.
 
-- [ ] **Step 6: Создать `apps/api/src/config/env.module.ts`**
+- [x] **Step 6: Создать `apps/api/src/config/env.module.ts`**
 
 ```ts
 import { Global, Module } from '@nestjs/common';
@@ -247,7 +247,7 @@ export class EnvModule {}
 ```
 Модуль подключается в `AppModule` в Task 4 вместе с базой.
 
-- [ ] **Step 7: Checkpoint**
+- [x] **Step 7: Checkpoint**
 
 ```bash
 npm run lint -w api && npm run build -w api && npm test -w api && npm run format:check
@@ -264,7 +264,7 @@ git push
 - Modify: `apps/api/package.json`, `.gitignore`, `.claude/hooks/guard-edit.sh`
 - Create: `apps/api/drizzle.config.ts`, `apps/api/src/db/schema.ts`, `apps/api/src/db/connection.spec.ts`, `apps/api/src/db/connection.ts`, `apps/api/src/db/database.module.ts`, `apps/api/drizzle/<timestamp>_init/{migration.sql,snapshot.json}` (генерируется)
 
-- [ ] **Step 1: Установить зависимости**
+- [x] **Step 1: Установить зависимости**
 
 ```bash
 npm install -w api --save-exact drizzle-orm@1.0.0-rc.6 && \
@@ -275,7 +275,7 @@ npm pkg set "scripts.db:generate=drizzle-kit generate" "scripts.db:migrate=drizz
 ```
 Expected: в `apps/api/package.json` `"drizzle-orm": "1.0.0-rc.6"` и `"drizzle-kit": "1.0.0-rc.6"` без `^` (решение §6: pre-release закреплён точно).
 
-- [ ] **Step 2: Описать таблицу `apps/api/src/db/schema.ts`**
+- [x] **Step 2: Описать таблицу `apps/api/src/db/schema.ts`**
 
 ```ts
 import { pgTable, text } from 'drizzle-orm/pg-core';
@@ -287,7 +287,7 @@ export const appMeta = pgTable('app_meta', {
 });
 ```
 
-- [ ] **Step 3: Создать `apps/api/drizzle.config.ts`**
+- [x] **Step 3: Создать `apps/api/drizzle.config.ts`**
 
 ```ts
 import { defineConfig } from 'drizzle-kit';
@@ -302,7 +302,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 4: Сгенерировать первую миграцию**
+- [x] **Step 4: Сгенерировать первую миграцию**
 
 Run: `npm run db:generate -w api -- --name init`
 Expected: `[✓] Your SQL migration ➜ drizzle/<timestamp>_init/migration.sql`. Проверить содержимое:
@@ -312,7 +312,7 @@ cat apps/api/drizzle/*_init/migration.sql
 ```
 Expected: `CREATE TABLE "app_meta" ( "key" text PRIMARY KEY, "value" text NOT NULL );` (форматирование может отличаться). Миграция после применения неизменяема — правки схемы только новой миграцией.
 
-- [ ] **Step 5: Защитить снапшоты Drizzle 1.0 в хуке `.claude/hooks/guard-edit.sh`**
+- [x] **Step 5: Защитить снапшоты Drizzle 1.0 в хуке `.claude/hooks/guard-edit.sh`**
 
 Шаблон `*/drizzle/*.sql` уже ловит `drizzle/<timestamp>_init/migration.sql` (`*` в `case` совпадает и с `/`), а `snapshot.json` нового формата — нет. Заменить строку шаблонов на:
 
@@ -326,13 +326,13 @@ echo '{"tool_input":{"file_path":"'"$PWD/$SNAP"'"}}' | bash .claude/hooks/guard-
 ```
 Expected: `Blocked: … is an existing migration …`, `exit=2`.
 
-- [ ] **Step 6: Игнорировать локальную базу PGlite** — добавить в `.gitignore` строку:
+- [x] **Step 6: Игнорировать локальную базу PGlite** — добавить в `.gitignore` строку:
 
 ```
 .data/
 ```
 
-- [ ] **Step 7: Написать падающий тест `apps/api/src/db/connection.spec.ts`**
+- [x] **Step 7: Написать падающий тест `apps/api/src/db/connection.spec.ts`**
 
 ```ts
 import { sql } from 'drizzle-orm';
@@ -367,12 +367,12 @@ describe('openDatabase (PGlite)', () => {
 });
 ```
 
-- [ ] **Step 8: Убедиться, что тест падает**
+- [x] **Step 8: Убедиться, что тест падает**
 
 Run: `npm test -w api -- src/db`
 Expected: FAIL — `Failed to resolve import "./connection.js"`.
 
-- [ ] **Step 9: Реализовать `apps/api/src/db/connection.ts`**
+- [x] **Step 9: Реализовать `apps/api/src/db/connection.ts`**
 
 ```ts
 import { mkdirSync } from 'node:fs';
@@ -423,12 +423,12 @@ export async function openDatabase(
 }
 ```
 
-- [ ] **Step 10: Убедиться, что тесты проходят**
+- [x] **Step 10: Убедиться, что тесты проходят**
 
 Run: `npm test -w api -- src/db`
 Expected: PASS — `3 passed`.
 
-- [ ] **Step 11: Создать `apps/api/src/db/database.module.ts`**
+- [x] **Step 11: Создать `apps/api/src/db/database.module.ts`**
 
 ```ts
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
@@ -460,7 +460,7 @@ export class DatabaseModule implements OnApplicationShutdown {
 }
 ```
 
-- [ ] **Step 12: Checkpoint**
+- [x] **Step 12: Checkpoint**
 
 ```bash
 npm run lint -w api && npm run build -w api && npm test -w api && npm run test:e2e -w api && npm run format:check
@@ -477,7 +477,7 @@ git push
 - Modify: `packages/shared/src/health.ts`, `packages/shared/src/health.spec.ts`, `apps/api/src/app.module.ts`, `apps/api/src/health/health.controller.ts`, `apps/api/src/health/health.controller.spec.ts`, `apps/api/test/health.e2e-spec.ts`, `apps/web/src/app/app.spec.ts`, `apps/web/src/app/health/health.service.spec.ts`
 - Create: `apps/api/src/health/health.service.ts`, `apps/api/src/health/health.service.spec.ts`, `apps/api/test/create-test-app.ts`
 
-- [ ] **Step 1: Переписать тест схемы `packages/shared/src/health.spec.ts`**
+- [x] **Step 1: Переписать тест схемы `packages/shared/src/health.spec.ts`**
 
 ```ts
 import { healthResponseSchema } from './health.js';
@@ -508,12 +508,12 @@ describe('healthResponseSchema', () => {
 });
 ```
 
-- [ ] **Step 2: Убедиться, что тест падает**
+- [x] **Step 2: Убедиться, что тест падает**
 
 Run: `npm test -w @q-card/shared`
 Expected: FAIL — `accepts a degraded response…` и `rejects a response without the db field`.
 
-- [ ] **Step 3: Обновить `packages/shared/src/health.ts`**
+- [x] **Step 3: Обновить `packages/shared/src/health.ts`**
 
 ```ts
 import * as z from 'zod';
@@ -531,12 +531,12 @@ export const healthResponseSchema = z.object({
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 ```
 
-- [ ] **Step 4: Убедиться, что тест схемы проходит, и пересобрать shared**
+- [x] **Step 4: Убедиться, что тест схемы проходит, и пересобрать shared**
 
 Run: `npm test -w @q-card/shared && npm run build -w @q-card/shared`
 Expected: PASS — `4 passed`; сборка без ошибок.
 
-- [ ] **Step 5: Написать падающий тест `apps/api/src/health/health.service.spec.ts`**
+- [x] **Step 5: Написать падающий тест `apps/api/src/health/health.service.spec.ts`**
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -575,7 +575,7 @@ describe('HealthService', () => {
 });
 ```
 
-- [ ] **Step 6: Переписать тест контроллера `apps/api/src/health/health.controller.spec.ts`**
+- [x] **Step 6: Переписать тест контроллера `apps/api/src/health/health.controller.spec.ts`**
 
 Контроллер получает `HealthService` по типу конструктора — это первая проверка DI по метаданным в Vitest 5 (DECISIONS §9).
 
@@ -613,12 +613,12 @@ describe('HealthController', () => {
 });
 ```
 
-- [ ] **Step 7: Убедиться, что тесты падают**
+- [x] **Step 7: Убедиться, что тесты падают**
 
 Run: `npm test -w api -- src/health`
 Expected: FAIL — `Failed to resolve import "./health.service.js"`.
 
-- [ ] **Step 8: Реализовать `apps/api/src/health/health.service.ts`**
+- [x] **Step 8: Реализовать `apps/api/src/health/health.service.ts`**
 
 ```ts
 import { Inject, Injectable } from '@nestjs/common';
@@ -648,7 +648,7 @@ export class HealthService {
 }
 ```
 
-- [ ] **Step 9: Заменить `apps/api/src/health/health.controller.ts`**
+- [x] **Step 9: Заменить `apps/api/src/health/health.controller.ts`**
 
 ```ts
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
@@ -673,12 +673,12 @@ export class HealthController {
 ```
 `import type { Response }` обязателен: при `isolatedModules` + `emitDecoratorMetadata` тип в сигнатуре декорированного метода нельзя импортировать как значение (TS1272).
 
-- [ ] **Step 10: Убедиться, что unit-тесты проходят**
+- [x] **Step 10: Убедиться, что unit-тесты проходят**
 
 Run: `npm test -w api`
 Expected: PASS — все тесты, включая `HealthController` (DI по типу конструктора работает без SWC). Если `Nest can't resolve dependencies of the HealthController (?)` — подключить `unplugin-swc` (см. «Контекст для исполнителя»).
 
-- [ ] **Step 11: Подключить модули в `apps/api/src/app.module.ts`**
+- [x] **Step 11: Подключить модули в `apps/api/src/app.module.ts`**
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -695,7 +695,7 @@ import { HealthService } from './health/health.service.js';
 export class AppModule {}
 ```
 
-- [ ] **Step 12: Создать общий запуск для e2e `apps/api/test/create-test-app.ts`**
+- [x] **Step 12: Создать общий запуск для e2e `apps/api/test/create-test-app.ts`**
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -729,7 +729,7 @@ export async function createTestApp(
 }
 ```
 
-- [ ] **Step 13: Переписать `apps/api/test/health.e2e-spec.ts`**
+- [x] **Step 13: Переписать `apps/api/test/health.e2e-spec.ts`**
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -770,19 +770,19 @@ describe('GET /api/health (e2e)', () => {
 });
 ```
 
-- [ ] **Step 14: Убедиться, что e2e проходят**
+- [x] **Step 14: Убедиться, что e2e проходят**
 
 Run: `npm run test:e2e -w api`
 Expected: PASS — `3 passed`.
 
-- [ ] **Step 15: Обновить фикстуры web под новую схему, чтобы ветка оставалась зелёной**
+- [x] **Step 15: Обновить фикстуры web под новую схему, чтобы ветка оставалась зелёной**
 
 В `apps/web/src/app/app.spec.ts` и `apps/web/src/app/health/health.service.spec.ts` во всех успешных `flush({ status: 'ok', version: '1.2.3' })` добавить `db: 'ok'`; в `health.service.spec.ts` ожидаемое значение — `{ status: 'ok', version: '1.2.3', db: 'ok' }`. Отображение статуса меняется в Task 6.
 
 Run: `npm test -w web`
 Expected: PASS — `4 passed`.
 
-- [ ] **Step 16: Проверить вручную**
+- [x] **Step 16: Проверить вручную**
 
 ```bash
 npm run build -w api
@@ -793,7 +793,7 @@ kill $API_PID
 ```
 Expected: `{"status":"ok","version":"manual","db":"ok"} 200` (порт 3100 — чтобы не задеть чужой процесс на 3000).
 
-- [ ] **Step 17: Checkpoint**
+- [x] **Step 17: Checkpoint**
 
 ```bash
 npm run lint && npm test && npm run build && npm run format:check
@@ -810,7 +810,7 @@ git push
 - Create: `apps/api/src/http/cors.spec.ts`, `apps/api/src/http/cors.ts`, `apps/api/test/http.e2e-spec.ts`
 - Modify: `apps/api/src/configure-app.ts`, `apps/api/src/main.ts`
 
-- [ ] **Step 1: Написать падающий тест `apps/api/src/http/cors.spec.ts`**
+- [x] **Step 1: Написать падающий тест `apps/api/src/http/cors.spec.ts`**
 
 ```ts
 import { isAllowedOrigin } from './cors.js';
@@ -840,12 +840,12 @@ describe('isAllowedOrigin', () => {
 });
 ```
 
-- [ ] **Step 2: Убедиться, что тест падает**
+- [x] **Step 2: Убедиться, что тест падает**
 
 Run: `npm test -w api -- src/http`
 Expected: FAIL — `Failed to resolve import "./cors.js"`.
 
-- [ ] **Step 3: Реализовать `apps/api/src/http/cors.ts`**
+- [x] **Step 3: Реализовать `apps/api/src/http/cors.ts`**
 
 ```ts
 /**
@@ -870,12 +870,12 @@ export function isAllowedOrigin(origin: string, webOrigin: string): boolean {
 }
 ```
 
-- [ ] **Step 4: Убедиться, что тесты проходят**
+- [x] **Step 4: Убедиться, что тесты проходят**
 
 Run: `npm test -w api -- src/http`
 Expected: PASS — `10 passed`.
 
-- [ ] **Step 5: Написать падающий e2e `apps/api/test/http.e2e-spec.ts`**
+- [x] **Step 5: Написать падающий e2e `apps/api/test/http.e2e-spec.ts`**
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -926,12 +926,12 @@ describe('HTTP setup (e2e)', () => {
 });
 ```
 
-- [ ] **Step 6: Убедиться, что e2e падает**
+- [x] **Step 6: Убедиться, что e2e падает**
 
 Run: `npm run test:e2e -w api`
 Expected: FAIL — нет заголовка `access-control-allow-origin`, `trust proxy` = `false`.
 
-- [ ] **Step 7: Заменить `apps/api/src/configure-app.ts`**
+- [x] **Step 7: Заменить `apps/api/src/configure-app.ts`**
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -964,7 +964,7 @@ export function configureApp(app: NestExpressApplication): void {
 ```
 Локально `WEB_ORIGIN` не задан: фронт ходит через dev-прокси с того же origin, CORS не нужен.
 
-- [ ] **Step 8: Заменить `apps/api/src/main.ts`**
+- [x] **Step 8: Заменить `apps/api/src/main.ts`**
 
 ```ts
 import { NestFactory } from '@nestjs/core';
@@ -983,12 +983,12 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-- [ ] **Step 9: Убедиться, что все тесты API проходят**
+- [x] **Step 9: Убедиться, что все тесты API проходят**
 
 Run: `npm test -w api && npm run test:e2e -w api`
 Expected: PASS — unit без падений, e2e `7 passed`.
 
-- [ ] **Step 10: Checkpoint**
+- [x] **Step 10: Checkpoint**
 
 ```bash
 npm run lint -w api && npm run build -w api && npm run format:check
@@ -1007,7 +1007,7 @@ git push
 - Generate: `apps/web/src/environments/environment.ts`, `apps/web/src/environments/environment.development.ts`, правка `apps/web/angular.json` (`fileReplacements`)
 - Modify: `apps/web/src/app/health/health.service.ts`, `apps/web/src/app/health/health.service.spec.ts`, `apps/web/src/app/app.ts`, `apps/web/src/app/app.spec.ts`
 
-- [ ] **Step 1: Сгенерировать файлы окружений**
+- [x] **Step 1: Сгенерировать файлы окружений**
 
 ```bash
 cd apps/web && npx ng generate environments && cd ../..
@@ -1015,7 +1015,7 @@ git diff apps/web/angular.json
 ```
 Expected: созданы два файла; в конфигурации `development` появился `fileReplacements` (`environment.ts` → `environment.development.ts`).
 
-- [ ] **Step 2: Задать адрес API**
+- [x] **Step 2: Задать адрес API**
 
 `apps/web/src/environments/environment.ts`:
 ```ts
@@ -1032,7 +1032,7 @@ export const environment = {
 };
 ```
 
-- [ ] **Step 3: Переписать `apps/web/src/app/health/health.service.spec.ts`**
+- [x] **Step 3: Переписать `apps/web/src/app/health/health.service.spec.ts`**
 
 Запросы сопоставляются по окончанию URL: тест не зависит от того, с какой конфигурацией собран (`apiBaseUrl` пустой или прод).
 
@@ -1100,7 +1100,7 @@ describe('HealthService', () => {
 });
 ```
 
-- [ ] **Step 4: Переписать `apps/web/src/app/app.spec.ts`**
+- [x] **Step 4: Переписать `apps/web/src/app/app.spec.ts`**
 
 ```ts
 import { provideHttpClient } from '@angular/common/http';
@@ -1165,12 +1165,12 @@ describe('App', () => {
 });
 ```
 
-- [ ] **Step 5: Убедиться, что тесты падают**
+- [x] **Step 5: Убедиться, что тесты падают**
 
 Run: `npm test -w web`
 Expected: FAIL — `returns the body of a 503…`, тексты `API: ok, DB: …`.
 
-- [ ] **Step 6: Заменить `apps/web/src/app/health/health.service.ts`**
+- [x] **Step 6: Заменить `apps/web/src/app/health/health.service.ts`**
 
 ```ts
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -1200,7 +1200,7 @@ export class HealthService {
 }
 ```
 
-- [ ] **Step 7: Заменить `apps/web/src/app/app.ts`**
+- [x] **Step 7: Заменить `apps/web/src/app/app.ts`**
 
 ```ts
 import { Component, inject } from '@angular/core';
@@ -1234,12 +1234,12 @@ export class App {
 ```
 Строки интерфейса пока в коде: Transloco подключается в M3 (оболочка), там они переедут в словари EN/RU.
 
-- [ ] **Step 8: Убедиться, что тесты проходят**
+- [x] **Step 8: Убедиться, что тесты проходят**
 
 Run: `npm test -w web`
 Expected: PASS — `9 passed`.
 
-- [ ] **Step 9: Проверить сборку и адрес API в прод-бандле**
+- [x] **Step 9: Проверить сборку и адрес API в прод-бандле**
 
 ```bash
 npm run build -w web
@@ -1247,12 +1247,12 @@ grep -l "q-card-api.onrender.com" apps/web/dist/web/browser/*.js
 ```
 Expected: сборка без предупреждений бюджета; адрес найден в одном из чанков.
 
-- [ ] **Step 10: Проверить в браузере локально**
+- [x] **Step 10: Проверить в браузере локально**
 
 Запустить `npm run dev`, открыть `http://localhost:4200` (Playwright, мобильный viewport 390×844).
 Expected: `API: ok, DB: ok (dev)`, в консоли нет ошибок. Остановить запущенные процессы.
 
-- [ ] **Step 11: Checkpoint**
+- [x] **Step 11: Checkpoint**
 
 ```bash
 npm run lint -w web && npm run format:check
@@ -1271,7 +1271,7 @@ git push
 - Create: `.env.example`, `docs/DEPLOY.md`
 - Modify: `README.md`
 
-- [ ] **Step 1: Создать `.env.example`**
+- [x] **Step 1: Создать `.env.example`**
 
 ```bash
 # Справочник переменных API (apps/api). Файл .env API сам не читает: локально все переменные
@@ -1301,7 +1301,7 @@ WEB_ORIGIN=
 DATABASE_URL_UNPOOLED=
 ```
 
-- [ ] **Step 2: Создать `docs/DEPLOY.md`** — пошаговая инструкция для пользователя (выполняется в Task 9):
+- [x] **Step 2: Создать `docs/DEPLOY.md`** — пошаговая инструкция для пользователя (выполняется в Task 9):
 
 ````markdown
 # Деплой q-card
@@ -1319,6 +1319,7 @@ DATABASE_URL_UNPOOLED=
 3. Dashboard → Connect: скопировать две строки подключения:
    - **pooled** (переключатель «Connection pooling» включён, хост содержит `-pooler`) — для Render (`DATABASE_URL`);
    - **direct** (pooling выключен) — для миграций в GitHub (`DATABASE_URL_UNPOOLED`).
+4. В обеих строках заменить `sslmode=require` на `sslmode=verify-full` и убрать `&channel_binding=require`, если он есть: API в проде без `verify-full` не стартует — проверка сертификата Neon не должна зависеть от версии драйвера `pg`.
 
 ## 2. Render (API)
 
@@ -1381,7 +1382,7 @@ gh variable set PAGES_PROJECT --body q-card
 `API: ok, DB: ok (<sha>)`, где `<sha>` — первые 7 символов последнего коммита `main`.
 ````
 
-- [ ] **Step 3: Дополнить `README.md` разделом «Деплой»** (после «Скрипты»):
+- [x] **Step 3: Дополнить `README.md` разделом «Деплой»** (после «Скрипты»):
 
 ```markdown
 ## Деплой
@@ -1391,7 +1392,7 @@ gh variable set PAGES_PROJECT --body q-card
 Настройка аккаунтов и секретов — [`docs/DEPLOY.md`](docs/DEPLOY.md), переменные API — `.env.example`.
 ```
 
-- [ ] **Step 4: Checkpoint**
+- [x] **Step 4: Checkpoint**
 
 ```bash
 npm run format:check
@@ -1408,7 +1409,7 @@ git push
 - Create: `scripts/wait-for-deploy.mjs`
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Создать `scripts/wait-for-deploy.mjs`**
+- [x] **Step 1: Создать `scripts/wait-for-deploy.mjs`**
 
 ```js
 // Ждёт, пока API отдаст версию выкатываемого коммита и рабочую базу.
@@ -1437,7 +1438,7 @@ console.error(`Timed out waiting for ${HEALTH_URL} to report ${EXPECTED_VERSION}
 process.exit(1);
 ```
 
-- [ ] **Step 2: Заменить `.github/workflows/ci.yml`**
+- [x] **Step 2: Заменить `.github/workflows/ci.yml`**
 
 ```yaml
 name: CI
@@ -1534,12 +1535,12 @@ jobs:
 ```
 Почему так: фронт выкатывается только после того, как API отдал нужный SHA, — новый фронт не встретит старый API; миграции обратно совместимы (DECISIONS §8), поэтому их применение до выкатки API безопасно. Защита веток требует только `verify`; `preview` и `deploy` в обязательные проверки не входят.
 
-- [ ] **Step 3: Проверить синтаксис workflow**
+- [x] **Step 3: Проверить синтаксис workflow**
 
 Run: `npx -y @action-validator/cli@0.6 .github/workflows/ci.yml` — если пакет недоступен, `npx -y yaml-lint .github/workflows/ci.yml`.
 Expected: без ошибок. Окончательная проверка — запуск в GitHub (Task 10).
 
-- [ ] **Step 4: Checkpoint**
+- [x] **Step 4: Checkpoint**
 
 ```bash
 npm run format:check

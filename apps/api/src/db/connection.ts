@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { Logger } from '@nestjs/common';
 import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
 import type { PgAsyncDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
@@ -15,6 +16,8 @@ export interface DatabaseConnection {
   db: Database;
   close(): Promise<void>;
 }
+
+const logger = new Logger('Database');
 
 /** apps/api/drizzle — одинаково из src/db (тесты) и dist/db (сборка). */
 const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../drizzle', import.meta.url));
@@ -32,7 +35,12 @@ export async function openDatabase(
       connectionString: env.DATABASE_URL,
       max: 5,
       connectionTimeoutMillis: 5_000,
+      // Зависший запрос не держит слот пула и /api/health бесконечно.
+      statement_timeout: 5_000,
+      query_timeout: 10_000,
     });
+    // Без слушателя обрыв простаивающего соединения (рестарт compute Neon) роняет процесс.
+    pool.on('error', (error) => logger.error(`Idle Postgres connection failed: ${error.message}`));
     return { db: drizzlePg({ client: pool }), close: () => pool.end() };
   }
 
