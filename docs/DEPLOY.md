@@ -43,6 +43,7 @@
    ```bash
    npx wrangler@4 login
    npx wrangler@4 pages project create q-card --production-branch=main
+   npx wrangler@4 logout   # OAuth-токен wrangler даёт доступ ко всему аккаунту — не оставлять его на машине
    ```
 3. My Profile → API Tokens → Create Token → Custom token: права **Account → Cloudflare Pages → Edit**, только твой аккаунт. Скопировать токен.
 4. Скопировать **Account ID** (Workers & Pages → правая колонка).

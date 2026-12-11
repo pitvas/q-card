@@ -1349,6 +1349,7 @@ DATABASE_URL_UNPOOLED=
    ```bash
    npx wrangler@4 login
    npx wrangler@4 pages project create q-card --production-branch=main
+   npx wrangler@4 logout   # OAuth-токен wrangler даёт доступ ко всему аккаунту — не оставлять его на машине
    ```
 3. My Profile → API Tokens → Create Token → Custom token: права **Account → Cloudflare Pages → Edit**, только твой аккаунт. Скопировать токен.
 4. Скопировать **Account ID** (Workers & Pages → правая колонка).
@@ -1535,6 +1536,8 @@ jobs:
 ```
 Почему так: фронт выкатывается только после того, как API отдал нужный SHA, — новый фронт не встретит старый API; миграции обратно совместимы (DECISIONS §8), поэтому их применение до выкатки API безопасно. Защита веток требует только `verify`; `preview` и `deploy` в обязательные проверки не входят.
 
+> **После ревью `security-reviewer` (2026-12-11):** все actions закреплены по полному SHA с комментарием версии (`checkout` v7.0.1, `setup-node` v7.2.0, `wrangler-action` v4.1.3), добавлен `.github/dependabot.yml` (обновление пинов `github-actions` раз в месяц); превью публикуется с `--branch=pr-<номер PR>` вместо `github.head_ref` — PR с головной веткой `main` иначе выкатил бы фронт в прод; Dependabot-PR превью не получают (нет секретов). Актуальный текст — в `.github/workflows/ci.yml`.
+
 - [x] **Step 3: Проверить синтаксис workflow**
 
 Run: `npx -y @action-validator/cli@0.6 .github/workflows/ci.yml` — если пакет недоступен, `npx -y yaml-lint .github/workflows/ci.yml`.
@@ -1631,7 +1634,7 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 - [ ] `curl -s https://q-card-api.onrender.com/api/health` → `200`, `db: "ok"`, `version` равен SHA `main`.
 - [ ] Последний запуск CI на `main` (`gh run list --branch main --limit 1`) — `success`, job `deploy` выполнил все шаги: миграции, deploy hook, ожидание версии, `pages deploy`. Ручных деплоев не было.
 - [ ] В Neon есть таблица `app_meta` (видна в Neon Console → Tables) — миграции применены из CI.
-- [ ] Превью pull request открывается по адресу `<ветка>.q-card.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
+- [ ] Превью pull request открывается по адресу `pr-<номер>.q-card.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
 - [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — зелёные; `npm audit` — `found 0 vulnerabilities`; `apps/api` на Vitest 5, без собственного Prettier и скрипта `format`, `@types/node` 26.
 
 ## От тебя
