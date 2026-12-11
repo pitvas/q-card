@@ -9,3 +9,4 @@ coverage/
 !.env.example
 .claude/settings.local.json
 *.tsbuildinfo
+.playwright-mcp/
