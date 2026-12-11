@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.angular
+package-lock.json
+# Third-party agent skills and hand-written project docs keep their own formatting.
+.claude/skills
+docs
