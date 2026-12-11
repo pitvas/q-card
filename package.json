@@ -11,6 +11,9 @@
     "apps/*"
   ],
   "scripts": {
+    "build": "npm run build -w @q-card/shared && npm run build -w api && npm run build -w web",
+    "test": "npm run build -w @q-card/shared && npm run test --workspaces --if-present && npm run test:e2e -w api",
+    "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
