@@ -15,9 +15,12 @@
     "test": "npm run build -w @q-card/shared && npm run test --workspaces --if-present && npm run test:e2e -w api",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "predev": "npm run build -w @q-card/shared",
+    "dev": "concurrently -k -n shared,api,web -c blue,green,magenta \"npm run dev -w @q-card/shared\" \"npm run start:dev -w api\" \"npm start -w web\""
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   }
