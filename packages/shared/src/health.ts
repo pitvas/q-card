@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** Контракт ответа `GET /api/health` — общий для API и клиента. */
 export const healthResponseSchema = z.object({
