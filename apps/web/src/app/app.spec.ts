@@ -18,7 +18,7 @@ describe('App', () => {
   it('shows the API status after a successful health check', async () => {
     const fixture = TestBed.createComponent(App);
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/health').flush({ status: 'ok', version: '1.2.3' });
+    http.expectOne('/api/health').flush({ status: 'ok', version: '1.2.3', db: 'ok' });
     await fixture.whenStable();
     expect(statusText(fixture.nativeElement)).toBe('API: ok (1.2.3)');
   });

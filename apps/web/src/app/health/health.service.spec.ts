@@ -20,8 +20,8 @@ describe('HealthService', () => {
 
   it('returns the parsed payload for a valid response', async () => {
     const result = firstValueFrom(service.check());
-    http.expectOne('/api/health').flush({ status: 'ok', version: '1.2.3' });
-    await expect(result).resolves.toEqual({ status: 'ok', version: '1.2.3' });
+    http.expectOne('/api/health').flush({ status: 'ok', version: '1.2.3', db: 'ok' });
+    await expect(result).resolves.toEqual({ status: 'ok', version: '1.2.3', db: 'ok' });
   });
 
   it('errors when the response does not match the shared schema', async () => {

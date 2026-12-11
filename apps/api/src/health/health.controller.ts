@@ -1,10 +1,19 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { HealthResponse } from '@q-card/shared';
+import type { Response } from 'express';
+import { HealthService } from './health.service.js';
 
 @Controller('health')
 export class HealthController {
+  constructor(private readonly health: HealthService) {}
+
+  /** 200 — всё в порядке; 503 — база недоступна, тело по той же схеме (DECISIONS §8). */
   @Get()
-  getHealth(): HealthResponse {
-    return { status: 'ok', version: process.env.APP_VERSION || 'dev' };
+  async getHealth(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
+    const health = await this.health.check();
+    if (health.db !== 'ok') {
+      response.status(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+    return health;
   }
 }
