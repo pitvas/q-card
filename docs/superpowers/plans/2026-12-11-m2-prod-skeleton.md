@@ -1490,7 +1490,10 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy apps/web/dist/web/browser --project-name=${{ vars.PAGES_PROJECT }} --branch=${{ github.head_ref }}
-      - run: echo "Preview: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the preview URL
+        run: echo "Preview $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
 
   # Выкатка: миграции → API (Render) → ожидание нужной версии → фронт (Cloudflare Pages).
   deploy:

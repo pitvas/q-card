@@ -7,7 +7,11 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Начатый деплой из main не прерываем: миграции уже могли примениться.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -23,3 +27,65 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Превью фронта на каждый PR из этого репозитория (у PR из форков нет секретов).
+  # Превью ходят в прод-API; CORS разрешает поддомены <project>.pages.dev.
+  preview:
+    needs: verify
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @q-card/shared && npm run build -w web
+      - id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist/web/browser --project-name=${{ vars.PAGES_PROJECT }} --branch=${{ github.head_ref }}
+      - name: Publish the preview URL
+        run: echo "Preview $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
+
+  # Выкатка: миграции → API (Render) → ожидание нужной версии → фронт (Cloudflare Pages).
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply database migrations (Neon, direct connection)
+        run: npm run db:migrate -w api
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      - name: Deploy API (Render deploy hook, this exact commit)
+        run: curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}" > /dev/null
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      - name: Wait until the API serves this commit
+        timeout-minutes: 21
+        run: node scripts/wait-for-deploy.mjs
+        env:
+          HEALTH_URL: ${{ vars.API_URL }}/api/health
+          EXPECTED_VERSION: ${{ github.sha }}
+      - run: npm run build -w @q-card/shared && npm run build -w web
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist/web/browser --project-name=${{ vars.PAGES_PROJECT }} --branch=main
