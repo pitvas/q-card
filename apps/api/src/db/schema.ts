@@ -32,5 +32,5 @@ export const devices = pgTable(
     lastSeenAt: timestamptz('last_seen_at').notNull().defaultNow(),
   },
   // Удаление пространства каскадом ищет его устройства — без индекса это полный проход таблицы.
-  (table) => ({ workspaceIdx: index('devices_workspace_id_idx').on(table.workspaceId) }),
+  (table) => [index('devices_workspace_id_idx').on(table.workspaceId)],
 );
