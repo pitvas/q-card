@@ -51,4 +51,9 @@ describe('HTTP setup (e2e)', () => {
   it('trusts exactly three proxy hops (Render load balancer and Cloudflare)', () => {
     expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(3);
   });
+
+  it('no longer exposes the temporary trust proxy probe', async () => {
+    // Несуществующий маршрут отвечает 404 обработчиком «not found» адаптера: guard к нему не привязаны.
+    await request(app.getHttpServer()).get('/api/debug/ip').expect(404);
+  });
 });

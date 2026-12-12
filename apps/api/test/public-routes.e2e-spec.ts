@@ -75,14 +75,7 @@ describe('Public routes allowlist (e2e)', () => {
       .filter((route) => route.isPublic)
       .map((route) => route.key)
       .sort();
-    expect(publicRoutes).toEqual(
-      [
-        'GET /api/health',
-        'POST /api/workspaces',
-        // Временный маршрут, удаляется в Task 10.
-        'GET /api/debug/ip',
-      ].sort(),
-    );
+    expect(publicRoutes).toEqual(['GET /api/health', 'POST /api/workspaces'].sort());
   });
 
   it('answers 401 without a token on every non-public route', async () => {
