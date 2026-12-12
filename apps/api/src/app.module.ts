@@ -7,11 +7,11 @@ import { DatabaseModule } from './db/database.module.js';
 import { DebugIpController } from './debug/debug-ip.controller.js';
 import { HealthController } from './health/health.controller.js';
 import { HealthService } from './health/health.service.js';
-import { AppThrottlerGuard, THROTTLERS } from './http/throttling.js';
+import { AppThrottlerGuard, THROTTLER_CONFIG } from './http/throttling.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
 @Module({
-  imports: [EnvModule, DatabaseModule, ThrottlerModule.forRoot(THROTTLERS), WorkspacesModule],
+  imports: [EnvModule, DatabaseModule, ThrottlerModule.forRoot(THROTTLER_CONFIG), WorkspacesModule],
   controllers: [HealthController, DebugIpController],
   providers: [
     HealthService,

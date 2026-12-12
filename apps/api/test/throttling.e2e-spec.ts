@@ -94,4 +94,15 @@ describe('Rate limits (e2e)', () => {
         .set('Authorization', `Bearer ${'s'.repeat(43)}`),
     );
   });
+
+  it('counts the IP cap across all routes, not per route', async () => {
+    const ip = '203.0.113.8';
+    for (let i = 0; i < 150; i++)
+      await http().get('/api/health').set('X-Forwarded-For', ip).expect(200);
+    for (let i = 0; i < 150; i++) {
+      await http().get('/api/workspaces/current').set('X-Forwarded-For', ip).expect(401);
+    }
+    expectRetryAfter(await http().get('/api/health').set('X-Forwarded-For', ip));
+    expectRetryAfter(await http().get('/api/workspaces/current').set('X-Forwarded-For', ip));
+  });
 });

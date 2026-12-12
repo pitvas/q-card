@@ -3,6 +3,7 @@ import {
   ThrottlerException,
   ThrottlerGuard,
   type ThrottlerLimitDetail,
+  type ThrottlerModuleOptions,
   type ThrottlerOptions,
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -43,6 +44,15 @@ export const THROTTLERS: ThrottlerOptions[] = [
     getTracker: byIp,
   },
 ];
+
+/**
+ * Счётчик на устройство и на IP общий для всех маршрутов (DECISIONS §8), а не на маршрут:
+ * по умолчанию throttler добавляет в ключ контроллер и обработчик.
+ */
+export const THROTTLER_CONFIG: ThrottlerModuleOptions = {
+  throttlers: THROTTLERS,
+  generateKey: (_context, tracker, throttlerName) => `${throttlerName}:${tracker}`,
+};
 
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
