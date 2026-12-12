@@ -4,7 +4,9 @@
 Деплой запускает только push в `main` с зелёным CI. Руками ничего не выкатывается.
 
 Имена по умолчанию: Render — `q-card-api`, Cloudflare Pages — `q-card`. Если имя занято,
-запомни выданное и поменяй адрес в `apps/web/src/environments/environment.ts` и в переменных GitHub.
+запомни выданное. Адрес API записан в `apps/web/src/environments/environment.ts`
+и в переменной GitHub `API_URL`; адрес фронта —
+только в `WEB_ORIGIN` на Render (раздел 2). Проект Pages `q-card` получил адрес `q-card-5gh.pages.dev`.
 
 ## 1. Neon (база)
 

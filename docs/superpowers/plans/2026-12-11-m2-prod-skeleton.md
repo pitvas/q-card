@@ -15,7 +15,7 @@
 - Факты о версиях проверены 2026-12-11 агентом `docs-researcher` и пробными запусками во временной папке: в Drizzle 1.0 опции `schema` у `drizzle()` нет (заменена на `relations`) — не передавай её; общий тип базы для обоих драйверов — `PgAsyncDatabase<PgQueryResultHKT>` из `drizzle-orm/pg-core`; формат миграций — `drizzle/<timestamp>_<name>/migration.sql` + `snapshot.json`; `drizzle-kit generate` не требует подключения к базе.
 - Vitest 5 + Vite 8 (Oxc) эмитят `design:paramtypes` при `emitDecoratorMetadata: true`, поэтому DI Nest по типу конструктора работает в тестах без `unplugin-swc`. Это проверяется в Task 4 (первый сервис, внедряемый по типу). Если тест падает с `Nest can't resolve dependencies` — подключить `unplugin-swc` по рецепту docs.nestjs.com/recipes/swc и записать это в план.
 - Порт API локально — 3000 (локальная настройка по выбору пользователя 2026-12-11, не решение уровня DECISIONS; конфликт с другим проектом на `127.0.0.1:3000` не трогаем).
-- Имена сервисов, заложенные в код и CI: Render — `q-card-api` (`https://q-card-api.onrender.com`), Cloudflare Pages — `q-card` (`https://q-card.pages.dev`). Если при создании (Task 9) имя оказалось занятым, замени адреса в `apps/web/src/environments/environment.ts` и в переменных GitHub, больше нигде. **Факт после Task 9:** проект Pages `q-card` получил адрес `https://q-card-5gh.pages.dev` (поддомен `q-card` в `pages.dev` занят). В код адрес фронта не зашит: он нужен только в `WEB_ORIGIN` на Render и в проверке критерия; тесты используют `q-card.pages.dev` как пример.
+- Имена сервисов, заложенные в код и CI: Render — `q-card-api` (`https://q-card-api.onrender.com`), Cloudflare Pages — `q-card` (`https://q-card.pages.dev`). Если при создании (Task 9) имя оказалось занятым, для Render замени адрес API в `apps/web/src/environments/environment.ts` и в переменной `API_URL`; для Pages — адрес фронта в `WEB_ORIGIN` на Render и в `docs/DEPLOY.md`. **Факт после Task 9:** проект Pages `q-card` получил адрес `https://q-card-5gh.pages.dev` (поддомен `q-card` в `pages.dev` занят). В код адрес фронта не зашит: он нужен только в `WEB_ORIGIN` на Render и в проверке критерия; тесты используют `q-card.pages.dev` как пример.
 - Решения, на которые опирается план: `docs/DECISIONS.md` §6 (Drizzle, драйвер, строки Neon), §7 (`app_meta`), §8 (хостинг, контракт `/api/health`, `APP_VERSION`, health check Render, деплой, секреты), §9 (Vitest 5), §11 (Node 26).
 
 ---
@@ -104,7 +104,7 @@ Expected: `vitest@5.1.x`, `@types/node@26.x`, все `minimatch` — `11.0.12`; 
 Run: `npm run build -w @q-card/shared && npm test -w api && npm run test:e2e -w api && npm run build -w api && npm run lint -w api`
 Expected: `3 passed`, `2 passed`, сборка без ошибок, `Found 0 warnings and 0 errors.`
 
-- [ ] **Step 5: Checkpoint**
+- [x] **Step 5: Checkpoint**
 
 ```bash
 npm run format:check
@@ -1334,7 +1334,7 @@ DATABASE_URL_UNPOOLED=
    - `NODE_VERSION` = `26`
    - `NODE_ENV` = `production`
    - `DATABASE_URL` = pooled-строка Neon
-   - `WEB_ORIGIN` = `https://q-card.pages.dev`
+   - `WEB_ORIGIN` = `https://q-card-5gh.pages.dev`
 4. Settings:
    - Auto-Deploy → **Off** (деплой запускает только CI);
    - Health Check Path → оставить **пустым**: проверка каждые несколько секунд держала бы Neon проснувшимся (DECISIONS §8);
@@ -1379,7 +1379,7 @@ gh variable set PAGES_PROJECT --body q-card
 
 ## Проверка
 
-После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card.pages.dev показывает
+После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card-5gh.pages.dev показывает
 `API: ok, DB: ok (<sha>)`, где `<sha>` — первые 7 символов последнего коммита `main`.
 ````
 
@@ -1586,7 +1586,7 @@ git push
 
 **Шаг А — до прода (без отдельной просьбы):**
 
-- [ ] **Step 1: Полная проверка с чистой установки**
+- [x] **Step 1: Полная проверка с чистой установки**
 
 Run: `rm -rf node_modules && npm ci && npm run format:check && npm run lint && npm test && npm run build && npm audit`
 Expected: всё с кодом 0; `found 0 vulnerabilities`.
@@ -1618,9 +1618,9 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 
 - [ ] **Step 5a: Если сборка на Render упала из-за версии Node** (Render официально не перечисляет Node 26) — показать пользователю лог сборки и остановиться: понижение версии — это изменение решения §11 через `/decision`.
 
-- [ ] **Step 5b: Если подключение к Neon падает с ошибкой `channel_binding`** — попросить пользователя убрать `&channel_binding=require` из `DATABASE_URL` на Render (оставить `sslmode=require`) и перезапустить job `deploy`.
+- [ ] **Step 5b: Если подключение к Neon падает с ошибкой `channel_binding`** — попросить пользователя проверить, что в `DATABASE_URL` на Render и в секрете `DATABASE_URL_UNPOOLED` нет `channel_binding`, а `sslmode=verify-full` на месте (`docs/DEPLOY.md`, раздел 1; с `sslmode=require` API в проде не стартует, DECISIONS §8), и перезапустить job `deploy`.
 
-- [ ] **Step 5c: `trust proxy = 1` на реальном Render.** Число прокси-хопов перед приложением в документации Render не подтверждено. В M2 нечего проверять снаружи: `req.ip` пока нигде не используется. Проверка переносится в M12 (throttling по IP): там до включения лимитов добавляется временный лог `req.ip` + `X-Forwarded-For` и сверяется с реальным IP. Записать это в план M12 при его написании.
+- [ ] **Step 5c: `trust proxy = 1` на реальном Render.** Число прокси-хопов перед приложением в документации Render не подтверждено. В M2 нечего проверять снаружи: `req.ip` пока нигде не используется. Проверка переносится в M12 (throttling по IP): там до включения лимитов добавляется временный лог `req.ip` + `X-Forwarded-For` и сверяется с реальным IP. Перенос записан в `docs/ROADMAP.md`, раздел M12.
 
 - [ ] **Step 6: `/milestone-close M2`, продовая часть** — пункты критерия на публичных URL. Если что-то не прошло — исправление новой веткой `fix/<имя>` от `dev`.
 
