@@ -6,6 +6,8 @@
 // поэтому тема переключается одним свойством color-scheme (DECISIONS §9).
 html {
   color-scheme: light dark;
+  // Заметный фокус с клавиатуры у всех компонентов Material (WCAG 2.2 AA, 2.4.7).
+  @include mat.strong-focus-indicators();
   @include mat.theme(
     (
       color: (
