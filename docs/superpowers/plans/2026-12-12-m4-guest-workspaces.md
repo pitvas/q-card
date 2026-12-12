@@ -854,7 +854,73 @@ git push
 
 **Files:**
 - Modify: `apps/api/package.json` (через npm), `package-lock.json`, `apps/api/src/app.module.ts`, `apps/api/src/workspaces/workspaces.controller.ts`
-- Create: `apps/api/src/http/throttling.ts`, `apps/api/test/throttling.e2e-spec.ts`
+- Create: `apps/api/src/http/client-key.ts`, `apps/api/src/http/client-key.spec.ts`, `apps/api/src/http/throttling.ts`, `apps/api/test/throttling.e2e-spec.ts`
+
+- [ ] **Step 0: Ключ лимита по адресу (TDD).** DECISIONS §8: IPv4 — полный адрес, IPv6 — подсеть /64 (у обычного IPv6-клиента целая /64, полный адрес обходил бы лимит). `apps/api/src/http/client-key.spec.ts`:
+
+```ts
+import { clientKey } from './client-key.js';
+
+describe('clientKey', () => {
+  it('keeps IPv4 addresses whole, including IPv4-mapped IPv6', () => {
+    expect(clientKey('203.0.113.7')).toBe('ip:203.0.113.7');
+    expect(clientKey('::ffff:203.0.113.7')).toBe('ip:203.0.113.7');
+    expect(clientKey('203.0.113.8')).not.toBe(clientKey('203.0.113.7'));
+  });
+
+  it('groups IPv6 addresses by their /64 prefix', () => {
+    const key = clientKey('2001:db8:1:2:aaaa::1');
+    expect(key).toBe('ip6:2001:db8:1:2::/64');
+    expect(clientKey('2001:db8:1:2:bbbb:cccc:dddd:eeee')).toBe(key);
+    expect(clientKey('2001:0DB8:0001:0002::1')).toBe(key);
+    expect(clientKey('2001:db8:1:3::1')).not.toBe(key);
+  });
+
+  it('expands :: and drops the zone id', () => {
+    expect(clientKey('2001:db8::1')).toBe('ip6:2001:db8:0:0::/64');
+    expect(clientKey('::1')).toBe('ip6:0:0:0:0::/64');
+    expect(clientKey('fe80::1%eth0')).toBe('ip6:fe80:0:0:0::/64');
+    expect(clientKey('64:ff9b::192.0.2.1')).toBe('ip6:64:ff9b:0:0::/64');
+  });
+
+  it('has a key for a missing address', () => {
+    expect(clientKey(undefined)).toBe('ip:unknown');
+  });
+});
+```
+
+Run: `npm test -w api` → FAIL (`Cannot find module './client-key.js'`). Реализация — `apps/api/src/http/client-key.ts`:
+
+```ts
+import { isIPv6 } from 'node:net';
+
+const MAPPED_IPV4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+
+/**
+ * Ключ лимитов по адресу клиента (DECISIONS §8): IPv4 — полный адрес, IPv6 — подсеть /64.
+ * Провайдер выдаёт IPv6-клиенту целую /64, поэтому счётчик на полный адрес обходится сменой адреса.
+ */
+export function clientKey(ip: string | undefined): string {
+  if (!ip) return 'ip:unknown';
+  const mapped = MAPPED_IPV4.exec(ip);
+  if (mapped) return `ip:${mapped[1]}`;
+  if (!isIPv6(ip.split('%')[0])) return `ip:${ip}`;
+  return `ip6:${hextets(ip).slice(0, 4).join(':')}::/64`;
+}
+
+/** Восемь групп IPv6 без ведущих нулей; встроенный IPv4 в конце считается за две группы. */
+function hextets(ip: string): string[] {
+  const [head, tail] = ip.split('%')[0].toLowerCase().split('::') as [string, string | undefined];
+  const groups = (part: string | undefined) =>
+    part ? part.split(':').flatMap((g) => (g.includes('.') ? ['0', '0'] : [g])) : [];
+  const left = groups(head);
+  const right = groups(tail);
+  const zeros = tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill('0');
+  return [...left, ...zeros, ...right].map((g) => parseInt(g, 16).toString(16));
+}
+```
+
+Run: `npm test -w api` → PASS.
 
 - [ ] **Step 1: Пакет**
 
@@ -897,6 +963,12 @@ describe('Rate limits (e2e)', () => {
     expectRetryAfter(blocked);
     expect(Number(blocked.headers['retry-after'])).toBeLessThanOrEqual(3600);
     await createFrom('203.0.113.2').expect(201);
+  });
+
+  it('counts an IPv6 client by its /64 subnet', async () => {
+    for (let i = 1; i <= 10; i++) await createFrom(`2001:db8:1:2::${i}`).expect(201);
+    expectRetryAfter(await createFrom('2001:db8:1:2:ffff::99'));
+    await createFrom('2001:db8:1:3::1').expect(201);
   });
 
   it('does not let a bearer header bypass the guest limit', async () => {
@@ -972,6 +1044,7 @@ import {
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { hashDeviceToken, parseBearer } from '../auth/device-token.js';
+import { clientKey } from './client-key.js';
 
 const GUEST_CREATION = 'q-card:guestCreation';
 
@@ -981,7 +1054,7 @@ export const GuestCreationLimit = () => SetMetadata(GUEST_CREATION, true);
 const asRequest = (request: Record<string, unknown>) => request as unknown as Request;
 const bearerOf = (request: Record<string, unknown>) =>
   parseBearer(asRequest(request).headers.authorization);
-const byIp = (request: Record<string, unknown>) => `ip:${asRequest(request).ip}`;
+const byIp = (request: Record<string, unknown>) => clientKey(asRequest(request).ip);
 
 /** Лимиты публичного демо (DECISIONS §8). Хранилище in-memory: один инстанс Render. */
 export const THROTTLERS: ThrottlerOptions[] = [
@@ -1048,7 +1121,7 @@ Expected: все e2e проходят. Тест `workspaces.e2e-spec.ts` не у
 
 ```bash
 npm run format:check && npm run lint -w api && npm test -w api && npm run test:e2e -w api && npm run build -w api
-git add apps/api/package.json package-lock.json apps/api/src/http/throttling.ts apps/api/src/app.module.ts apps/api/src/workspaces/workspaces.controller.ts apps/api/test/throttling.e2e-spec.ts
+git add apps/api/package.json package-lock.json apps/api/src/http/client-key.ts apps/api/src/http/client-key.spec.ts apps/api/src/http/throttling.ts apps/api/src/app.module.ts apps/api/src/workspaces/workspaces.controller.ts apps/api/test/throttling.e2e-spec.ts
 git commit -m "feat(api): rate limit devices, IPs and guest creation"
 git push
 ```
