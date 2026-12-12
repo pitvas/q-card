@@ -17,7 +17,7 @@
 - Факты проверены 2026-12-12 агентом `docs-researcher` пробными прогонами:
   - `@nestjs/throttler@6.8.0` поддерживает Nest 12 (peer `^12.0.0`), пакет CJS — именованные импорты из ESM работают. `ttl` — миллисекунды. Именованные throttler'ы применяются ко всем маршрутам; `skipIf(context)` и `getTracker(req, context)` задаются на каждый throttler; `getTracker` throttler'а важнее метода guard. На 429 guard ставит `Retry-After<суффикс>`, где суффикс — `-<имя>` для любого имени, кроме `default`; поэтому `AppThrottlerGuard` сам ставит обычный `Retry-After` (DECISIONS §8: «Ответ 429 + Retry-After»). `ThrottlerLimitDetail.timeToBlockExpire` — секунды. Хранилище по умолчанию — in-memory (Render Free — один инстанс; перезапуск сбрасывает счётчики, это принято).
   - Несколько `APP_GUARD` в одном модуле выполняются в порядке объявления. `UnauthorizedException({ code, message })` отдаёт ровно этот объект телом ответа, статус 401.
-  - Express 5 с `trust proxy = 1` берёт `req.ip` из самой правой записи `X-Forwarded-For`. Перед Render стоит Cloudflare, число хопов не задокументировано — его выясняет Task 1.
+  - Express 5 с `trust proxy = N` доверяет N ближайшим узлам и берёт `req.ip` из N-й записи `X-Forwarded-For` справа (если записей меньше — самую дальнюю). Task 1 выяснил на проде: N = 3 (клиент → Cloudflare → балансировщик Render, DECISIONS §8).
   - Drizzle rc.6: `uuid().primaryKey().defaultRandom()` → `gen_random_uuid()` (работает в PGlite 0.6.3 без расширений); `timestamp(name, { withTimezone: true })`; `.references(() => t.id, { onDelete: 'cascade' })`; третий аргумент `pgTable` — функция, возвращающая объект с индексами.
   - Dexie 4.4.7 (Apache-2.0, ESM, тип `EntityTable`); `fake-indexeddb` 6.2.9 (Apache-2.0, `import 'fake-indexeddb/auto'`); в `@angular/build:unit-test` опция `setupFiles` (массив путей).
 - Решения: DECISIONS §4 (токен 256 бит в `Authorization: Bearer`, в базе SHA-256-хэш, cookie нет), §7 (`workspaces`, `devices`, `touched_at`; удаление пространства каскадом по `workspace_id`), §8 («Лимиты и защита»: 120 запросов/мин на устройство, потолок 300/мин с IP на все запросы, создание гостя 10/час с IP, 429 + `Retry-After`, `trust proxy`; ответ `401 { code, message }` с кодами `missing_token`/`workspace_not_found`, публичные маршруты `GET /api/health` и `POST /api/workspaces`, `GET /api/workspaces/current` → `{ id, createdAt }`; «Автоудаление»: `last_active_at` не чаще раза в час на устройство; проверка `trust proxy` временным эндпоинтом), §9 (Playwright 2–3 сценария — новый сценарий не добавляем, расширяем существующий).
@@ -864,7 +864,7 @@ npm ls @nestjs/throttler -w api
 ```
 Expected: `@nestjs/throttler@6.8.0`, без `UNMET PEER`.
 
-- [ ] **Step 2: Тесты** — `apps/api/test/throttling.e2e-spec.ts`. Адрес клиента задаётся заголовком `X-Forwarded-For`: при `trust proxy = 1` и запросе с 127.0.0.1 `req.ip` — последняя запись.
+- [ ] **Step 2: Тесты** — `apps/api/test/throttling.e2e-spec.ts`. Адрес клиента задаётся заголовком `X-Forwarded-For` из одной записи: при `trust proxy = 3` (DECISIONS §8) все узлы цепочки доверены, и `req.ip` — самая дальняя, то есть эта запись.
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';

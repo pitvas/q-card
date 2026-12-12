@@ -10,9 +10,11 @@ export function configureApp(app: NestExpressApplication): void {
   const env = app.get<Env>(ENV);
   app.setGlobalPrefix('api');
 
-  // Перед приложением на Render один прокси: req.ip — последняя запись X-Forwarded-For.
-  // `true` доверял бы первой записи, которую клиент подделывает сам.
-  app.set('trust proxy', 1);
+  // Перед приложением на Render три узла: сокет и балансировщик Render (10.x), узел Cloudflare.
+  // X-Forwarded-For приходит как «клиент, Cloudflare, балансировщик» — req.ip берётся третьим
+  // справа (проверено на проде 2026-12-12, DECISIONS §8). `true` доверял бы первой записи,
+  // которую клиент подделывает сам.
+  app.set('trust proxy', 3);
 
   const webOrigin = env.WEB_ORIGIN;
   if (webOrigin) {

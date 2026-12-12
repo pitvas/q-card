@@ -40,7 +40,7 @@ describe('HTTP setup (e2e)', () => {
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('trusts exactly one proxy hop (Render)', () => {
-    expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(1);
+  it('trusts exactly three proxy hops (Render load balancer and Cloudflare)', () => {
+    expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(3);
   });
 });
