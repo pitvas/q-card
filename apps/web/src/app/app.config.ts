@@ -11,6 +11,7 @@ import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
 import { BundledTranslocoLoader } from './core/bundled-transloco-loader';
 import { LanguageService } from './core/language.service';
+import { ThemeService } from './core/theme.service';
 import { provideIcons } from './core/icons';
 import { LANGS } from './core/preferences';
 import { TranslatedTitleStrategy } from './core/translated-title-strategy';
@@ -33,5 +34,9 @@ export const appConfig: ApplicationConfig = {
       loader: BundledTranslocoLoader,
     }),
     provideAppInitializer(() => inject(LanguageService).init()),
+    // ThemeService при старте: на любом экране <meta name="theme-color"> следует за выбранной темой.
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
   ],
 };

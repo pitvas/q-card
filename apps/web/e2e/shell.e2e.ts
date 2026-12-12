@@ -83,6 +83,18 @@ test('settings: language and theme switch and survive a reload', async ({ page }
   expect(await bodyBackground(page)).toBe(DARK_SURFACE);
   await expectNoAxeViolations(page);
 
+  // Адресная строка Android следует за выбранной темой на любом экране, не только в настройках.
+  await page.goto('/');
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute(
+    'content',
+    '#121319',
+  );
+  await expect(page.locator('meta[name="theme-color"]').last()).toHaveAttribute(
+    'content',
+    '#121319',
+  );
+  await page.goto('/settings');
+
   await page.getByTestId('theme-system').locator('button').click();
   await expect.poll(() => bodyBackground(page)).toBe(LIGHT_SURFACE);
 });
