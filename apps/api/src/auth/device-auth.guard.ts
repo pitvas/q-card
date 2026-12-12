@@ -1,12 +1,7 @@
-import {
-  Injectable,
-  UnauthorizedException,
-  type CanActivate,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthError } from '@q-card/shared';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
+import { missingToken, workspaceNotFound } from './auth-errors.js';
 import type { AuthenticatedRequest } from './current-auth.decorator.js';
 import { parseBearer } from './device-token.js';
 import { IS_PUBLIC } from './public.decorator.js';
@@ -29,17 +24,11 @@ export class DeviceAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = parseBearer(request.headers.authorization);
     if (!token) {
-      throw new UnauthorizedException({
-        code: 'missing_token',
-        message: 'Authorization: Bearer <device token> is required',
-      } satisfies AuthError);
+      throw missingToken();
     }
     const device = await this.workspaces.findDevice(token);
     if (!device) {
-      throw new UnauthorizedException({
-        code: 'workspace_not_found',
-        message: 'The device token is unknown or its workspace was deleted',
-      } satisfies AuthError);
+      throw workspaceNotFound();
     }
     await this.workspaces.recordActivity(device);
     request.auth = { deviceId: device.deviceId, workspaceId: device.workspaceId };

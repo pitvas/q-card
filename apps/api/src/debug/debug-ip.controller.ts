@@ -6,9 +6,9 @@ import { Public } from '../auth/public.decorator.js';
  * ВРЕМЕННО (DECISIONS §8, M4): проверка `trust proxy` на настоящем Render до включения лимитов по IP.
  * Отдаёт запросившему только его собственные адрес и заголовки. Удаляется в конце M4.
  */
-@Public()
 @Controller('debug')
 export class DebugIpController {
+  @Public()
   @Get('ip')
   ip(@Req() request: Request): {
     ip: string | null;

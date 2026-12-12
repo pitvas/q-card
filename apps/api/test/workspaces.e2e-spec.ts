@@ -4,7 +4,7 @@ import {
   createWorkspaceResponseSchema,
   currentWorkspaceResponseSchema,
 } from '@q-card/shared';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import request from 'supertest';
 import { hashDeviceToken } from '../src/auth/device-token.js';
 import type { Database } from '../src/db/connection.js';
@@ -94,7 +94,9 @@ describe('Workspaces and device auth (e2e)', () => {
 
   it('records activity at most once an hour per device', async () => {
     const token = await createWorkspace();
-    const [device] = await db.select().from(devices);
+    await createWorkspace();
+    const [device] = await db.select().from(devices).orderBy(devices.createdAt).limit(1);
+    const [other] = await db.select().from(workspaces).where(ne(workspaces.id, device.workspaceId));
     const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000);
     await db.update(devices).set({ lastSeenAt: twoHoursAgo }).where(eq(devices.id, device.id));
     await db
@@ -102,14 +104,19 @@ describe('Workspaces and device auth (e2e)', () => {
       .set({ lastActiveAt: twoHoursAgo })
       .where(eq(workspaces.id, device.workspaceId));
 
-    await current(token).expect(200);
-    const [seen] = await db.select().from(devices);
-    const [active] = await db.select().from(workspaces);
+    await Promise.all([current(token).expect(200), current(token).expect(200)]);
+    const [seen] = await db.select().from(devices).where(eq(devices.id, device.id));
+    const [active] = await db
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.id, device.workspaceId));
+    const [untouched] = await db.select().from(workspaces).where(eq(workspaces.id, other.id));
+    expect(untouched.lastActiveAt.getTime()).toBe(other.lastActiveAt.getTime());
     expect(seen.lastSeenAt.getTime()).toBeGreaterThan(twoHoursAgo.getTime());
     expect(active.lastActiveAt.getTime()).toBe(seen.lastSeenAt.getTime());
 
     await current(token).expect(200);
-    const [again] = await db.select().from(devices);
+    const [again] = await db.select().from(devices).where(eq(devices.id, device.id));
     expect(again.lastSeenAt.getTime()).toBe(seen.lastSeenAt.getTime());
   });
 });

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
+import { workspaceNotFound } from '../auth/auth-errors.js';
 import { generateDeviceToken, hashDeviceToken } from '../auth/device-token.js';
 import type { Database } from '../db/connection.js';
 import { DATABASE } from '../db/database.module.js';
@@ -47,11 +48,22 @@ export class WorkspacesService {
   async recordActivity(device: DeviceRecord, now = new Date()): Promise<void> {
     if (now.getTime() - device.lastSeenAt.getTime() < ACTIVITY_INTERVAL_MS) return;
     await this.db.transaction(async (tx) => {
-      await tx.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, device.deviceId));
+      // Условное обновление: из параллельных запросов отметку ставит ровно один.
+      const claimed = await tx
+        .update(devices)
+        .set({ lastSeenAt: now })
+        .where(
+          and(
+            eq(devices.id, device.deviceId),
+            lt(devices.lastSeenAt, new Date(now.getTime() - ACTIVITY_INTERVAL_MS)),
+          ),
+        )
+        .returning({ workspaceId: devices.workspaceId });
+      if (claimed.length === 0) return;
       await tx
         .update(workspaces)
         .set({ lastActiveAt: now })
-        .where(eq(workspaces.id, device.workspaceId));
+        .where(eq(workspaces.id, claimed[0].workspaceId));
     });
   }
 
@@ -61,7 +73,8 @@ export class WorkspacesService {
       .from(workspaces)
       .where(eq(workspaces.id, workspaceId))
       .limit(1);
-    if (!row) throw new Error(`Workspace ${workspaceId} disappeared during the request`);
+    // Пространство могло исчезнуть между guard и обработчиком.
+    if (!row) throw workspaceNotFound();
     return row;
   }
 }
