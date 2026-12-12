@@ -2,12 +2,18 @@ import { defineConfig, devices } from '@playwright/test';
 
 const CI = Boolean(process.env['CI']);
 
+// API в e2e всегда на PGlite в памяти: webServer наследует окружение, и выставленный в shell
+// DATABASE_URL увёл бы тесты в настоящую базу.
+delete process.env['DATABASE_URL'];
+
 // Свои порты (3100, 4300): e2e не цепляется к `npm run dev` и чужим процессам на 3000/4200.
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
   forbidOnly: CI,
   retries: CI ? 1 : 0,
+  // Повтор нужен ради trace первой попытки; нестабильный тест всё равно валит job и не пропускает деплой.
+  failOnFlakyTests: CI,
   reporter: CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4300',
