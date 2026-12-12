@@ -120,6 +120,7 @@
 ## M13. Вход через Google и GitHub
 - OAuth-приложения, `@nestjs/passport`, таблицы `identities`, `auth_codes`; обмен кода на токен.
 - Слияние гостевых данных, «Выйти», «Удалить все мои данные», страница `/privacy`, CSP-заголовки.
+- CSP: в production-сборке `index.html` два встроенных скрипта — тема (M3) и подгрузка стилей от beasties (inline critical CSS); разрешить оба по хэшу, посчитанному в CI по собранному файлу, либо отключить `inlineCritical`, либо взять `autoCsp`. `style-src` почти наверняка с `'unsafe-inline'` (стили Angular и beasties).
 - На превью Cloudflare вход скрыт.
 - Адрес возврата OAuth — строго `WEB_ORIGIN`, не правило поддоменов CORS (превью исполняют код любой ветки; ревью M2).
 
