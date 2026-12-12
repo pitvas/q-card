@@ -13,7 +13,16 @@ html {
         primary: theme.$primary-palette,
         tertiary: theme.$tertiary-palette,
       ),
-      typography: 'Roboto Variable',
+      typography: (
+        plain-family: (
+          'Roboto Variable',
+          sans-serif,
+        ),
+        brand-family: (
+          'Roboto Variable',
+          sans-serif,
+        ),
+      ),
       density: 0,
     )
   );
