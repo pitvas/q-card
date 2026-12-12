@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "predev": "npm run build -w @q-card/shared",
+    "e2e": "npm run build -w @q-card/shared && npm run build -w api && npm run e2e -w web",
     "dev": "concurrently -k -n shared,api,web -c blue,green,magenta \"npm run dev -w @q-card/shared\" \"npm run start:dev -w api\" \"npm start -w web\""
   },
   "devDependencies": {
