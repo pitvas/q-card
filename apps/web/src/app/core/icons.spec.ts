@@ -16,10 +16,13 @@ describe('icons', () => {
     for (const svg of Object.values(ICONS)) expect(svg.startsWith('<svg')).toBe(true);
   });
 
-  it('registers the icons by name', async () => {
+  it('registers every icon by name', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideIcons()] });
     await TestBed.inject(ApplicationInitStatus).donePromise;
-    const svg = await firstValueFrom(TestBed.inject(MatIconRegistry).getNamedSvgIcon('settings'));
-    expect(svg.tagName.toLowerCase()).toBe('svg');
+    const registry = TestBed.inject(MatIconRegistry);
+    for (const name of Object.keys(ICONS)) {
+      const svg = await firstValueFrom(registry.getNamedSvgIcon(name));
+      expect(svg.tagName.toLowerCase()).toBe('svg');
+    }
   });
 });
