@@ -1,0 +1,41 @@
+<h1>{{ 'settings.title' | transloco }}</h1>
+
+<section class="setting">
+  <h2 id="theme-label">{{ 'settings.theme.label' | transloco }}</h2>
+  <mat-button-toggle-group
+    aria-labelledby="theme-label"
+    hideSingleSelectionIndicator
+    [value]="theme.preference()"
+    (change)="setTheme($event.value)"
+  >
+    @for (option of themes; track option.value) {
+      <mat-button-toggle [value]="option.value" [attr.data-testid]="'theme-' + option.value">
+        <mat-icon [svgIcon]="option.icon" aria-hidden="true" />
+        {{ 'settings.theme.' + option.value | transloco }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</section>
+
+<section class="setting">
+  <h2 id="language-label">{{ 'settings.language.label' | transloco }}</h2>
+  <mat-button-toggle-group
+    aria-labelledby="language-label"
+    hideSingleSelectionIndicator
+    [value]="language.lang()"
+    (change)="setLang($event.value)"
+  >
+    @for (lang of langs; track lang) {
+      <mat-button-toggle [value]="lang" [attr.data-testid]="'lang-' + lang" [attr.lang]="lang">
+        {{ 'settings.language.' + lang | transloco }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</section>
+
+<section class="setting">
+  <h2 id="status-label">{{ 'settings.status.label' | transloco }}</h2>
+  <p data-testid="api-status" role="status">
+    {{ apiStatus().key | transloco: apiStatus().params }}
+  </p>
+</section>

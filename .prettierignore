@@ -8,3 +8,6 @@ package-lock.json
 docs
 # Drizzle migrations are generated and immutable once applied.
 apps/api/drizzle
+test-results
+playwright-report
+blob-report

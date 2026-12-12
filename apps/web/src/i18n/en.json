@@ -1,0 +1,17 @@
+{
+  "app": { "name": "q-card" },
+  "nav": { "home": "q-card, decks", "settings": "Settings" },
+  "decks": { "title": "Decks", "empty": "No decks yet. Deck creation arrives in the next update." },
+  "settings": {
+    "title": "Settings",
+    "theme": { "label": "Theme", "system": "System", "light": "Light", "dark": "Dark" },
+    "language": { "label": "Language", "en": "English", "ru": "Русский" },
+    "status": { "label": "Server status" }
+  },
+  "status": {
+    "checking": "Checking the API…",
+    "ok": "API: ok, DB: ok ({{ version }})",
+    "dbUnavailable": "API: ok, DB: unavailable ({{ version }})",
+    "unavailable": "API: unavailable"
+  }
+}
