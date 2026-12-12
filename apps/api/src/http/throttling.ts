@@ -51,6 +51,8 @@ export const THROTTLERS: ThrottlerOptions[] = [
  */
 export const THROTTLER_CONFIG: ThrottlerModuleOptions = {
   throttlers: THROTTLERS,
+  // Свой обычный `Retry-After` ставит guard ниже; `X-RateLimit-*` и `Retry-After-<имя>` не нужны.
+  setHeaders: false,
   generateKey: (_context, tracker, throttlerName) => `${throttlerName}:${tracker}`,
 };
 
@@ -65,6 +67,6 @@ export class AppThrottlerGuard extends ThrottlerGuard {
       .switchToHttp()
       .getResponse<Response>()
       .setHeader('Retry-After', String(Math.max(1, detail.timeToBlockExpire)));
-    throw new ThrottlerException();
+    throw new ThrottlerException('Too Many Requests');
   }
 }

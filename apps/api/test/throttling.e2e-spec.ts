@@ -20,6 +20,10 @@ describe('Rate limits (e2e)', () => {
   function expectRetryAfter(response: request.Response): void {
     expect(response.status).toBe(429);
     expect(Number(response.headers['retry-after'])).toBeGreaterThan(0);
+    for (const name of Object.keys(response.headers)) {
+      expect(name).not.toMatch(/^(x-ratelimit|retry-after-)/);
+    }
+    expect(JSON.stringify(response.body)).not.toContain('ThrottlerException');
   }
 
   it('allows 10 new guests per hour from one IP, then answers 429 with Retry-After', async () => {
@@ -38,7 +42,9 @@ describe('Rate limits (e2e)', () => {
 
   it('does not let a bearer header bypass the guest limit', async () => {
     for (let i = 0; i < 10; i++) {
-      await createFrom('203.0.113.3').set('Authorization', `Bearer ${String(i).padEnd(43, 'x')}`);
+      await createFrom('203.0.113.3')
+        .set('Authorization', `Bearer ${String(i).padEnd(43, 'x')}`)
+        .expect(201);
     }
     const blocked = await createFrom('203.0.113.3').set(
       'Authorization',
@@ -104,5 +110,24 @@ describe('Rate limits (e2e)', () => {
     }
     expectRetryAfter(await http().get('/api/health').set('X-Forwarded-For', ip));
     expectRetryAfter(await http().get('/api/workspaces/current').set('X-Forwarded-For', ip));
+  });
+
+  it('applies the IP cap to authenticated requests of several devices too', async () => {
+    const tokens: string[] = [];
+    for (const ip of ['198.51.100.1', '198.51.100.2', '198.51.100.3']) {
+      tokens.push(
+        createWorkspaceResponseSchema.parse((await createFrom(ip).expect(201)).body).token,
+      );
+    }
+    const current = (t: string) =>
+      http()
+        .get('/api/workspaces/current')
+        .set('X-Forwarded-For', '203.0.113.9')
+        .set('Authorization', `Bearer ${t}`);
+
+    for (const token of tokens) {
+      for (let i = 0; i < 100; i++) await current(token).expect(200);
+    }
+    expectRetryAfter(await current(tokens[0]!));
   });
 });

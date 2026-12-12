@@ -23,6 +23,7 @@ export function configureApp(app: NestExpressApplication): void {
         callback(null, origin !== undefined && isAllowedOrigin(origin, webOrigin)),
       methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
       allowedHeaders: ['Authorization', 'Content-Type'],
+      exposedHeaders: ['Retry-After'],
       maxAge: 600,
     });
   }
