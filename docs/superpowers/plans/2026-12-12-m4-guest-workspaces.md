@@ -1695,13 +1695,13 @@ Expected: всё с кодом 0; `npm audit` — `found 0 vulnerabilities`.
 
 - [x] **Step 2: `/milestone-close M4`** — критерий ниже; `spec-guardian`; `security-reviewer` на итог (guard, лимиты, токен, хранение на клиенте); `sync-reviewer` (Dexie-схема, токены устройств).
 
-- [ ] **Step 3: Pull request `m4-guest-workspaces` → `dev`** — `gh pr checks --watch` (`verify`, `e2e`, `preview`), затем `gh pr merge --merge --delete-branch`.
+- [x] **Step 3: Pull request `m4-guest-workspaces` → `dev`** — `gh pr checks --watch` (`verify`, `e2e`, `preview`), затем `gh pr merge --merge --delete-branch`.
 
 Этап закрывается в два шага (`CLAUDE.md`, «Этапы, чей критерий требует прода»): временный эндпоинт живёт на проде с Task 1, и M4 не закрыт, пока он там отвечает.
 
-- [ ] **Step 4: Предложить пользователю перенос `dev` → `main`.** Выполняется только по его команде.
+- [x] **Step 4: Предложить пользователю перенос `dev` → `main`.** Выполняется только по его команде.
 
-- [ ] **Step 5: Второй шаг закрытия — `/milestone-close M4` на проде** после выкатки:
+- [x] **Step 5: Второй шаг закрытия — `/milestone-close M4` на проде** после выкатки:
 
 ```bash
 curl -s https://q-card-api.onrender.com/api/health                                   # version = SHA слияния
@@ -1721,7 +1721,7 @@ curl -s -X POST https://q-card-api.onrender.com/api/workspaces                  
 - [x] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
 - [x] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
 - [x] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
-- [ ] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён из кода (Task 10) и с прода — `GET /api/debug/ip` → 404 (Task 11 Step 5, второй шаг закрытия).
+- [x] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён из кода (Task 10) и с прода — `GET /api/debug/ip` → 404 (Task 11 Step 5, второй шаг закрытия).
 - [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
 
 ## Отступления при исполнении
