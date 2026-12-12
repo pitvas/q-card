@@ -15,14 +15,16 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly root = inject(DOCUMENT).documentElement;
-  readonly preference = signal<ThemePreference>(parseTheme(readPreference(THEME_KEY)));
+  private readonly current = signal<ThemePreference>(parseTheme(readPreference(THEME_KEY)));
+  /** Только для чтения: менять тему — через set(), чтобы выбор сохранился и применился. */
+  readonly preference = this.current.asReadonly();
 
   constructor() {
     this.apply(this.preference());
   }
 
   set(preference: ThemePreference): void {
-    this.preference.set(preference);
+    this.current.set(preference);
     writePreference(THEME_KEY, preference);
     this.apply(preference);
   }

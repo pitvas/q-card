@@ -24,6 +24,7 @@ describe('preferences', () => {
   });
 
   it('survives a storage that throws (private mode, disabled storage)', () => {
+    localStorage.setItem(THEME_KEY, 'dark');
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });
