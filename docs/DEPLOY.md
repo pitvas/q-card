@@ -28,7 +28,7 @@
    - `NODE_VERSION` = `26`
    - `NODE_ENV` = `production`
    - `DATABASE_URL` = pooled-строка Neon
-   - `WEB_ORIGIN` = `https://q-card.pages.dev`
+   - `WEB_ORIGIN` = `https://q-card-5gh.pages.dev` (адрес, который Cloudflare выдал проекту `q-card`: имя `q-card.pages.dev` занято)
 4. Settings:
    - Auto-Deploy → **Off** (деплой запускает только CI);
    - Health Check Path → оставить **пустым**: проверка каждые несколько секунд держала бы Neon проснувшимся (DECISIONS §8);
@@ -73,5 +73,5 @@ gh variable set PAGES_PROJECT --body q-card
 
 ## Проверка
 
-После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card.pages.dev показывает
+После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card-5gh.pages.dev показывает
 `API: ok, DB: ok (<sha>)`, где `<sha>` — первые 7 символов последнего коммита `main`.

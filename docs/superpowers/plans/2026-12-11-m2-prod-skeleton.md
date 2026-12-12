@@ -15,7 +15,7 @@
 - Факты о версиях проверены 2026-12-11 агентом `docs-researcher` и пробными запусками во временной папке: в Drizzle 1.0 опции `schema` у `drizzle()` нет (заменена на `relations`) — не передавай её; общий тип базы для обоих драйверов — `PgAsyncDatabase<PgQueryResultHKT>` из `drizzle-orm/pg-core`; формат миграций — `drizzle/<timestamp>_<name>/migration.sql` + `snapshot.json`; `drizzle-kit generate` не требует подключения к базе.
 - Vitest 5 + Vite 8 (Oxc) эмитят `design:paramtypes` при `emitDecoratorMetadata: true`, поэтому DI Nest по типу конструктора работает в тестах без `unplugin-swc`. Это проверяется в Task 4 (первый сервис, внедряемый по типу). Если тест падает с `Nest can't resolve dependencies` — подключить `unplugin-swc` по рецепту docs.nestjs.com/recipes/swc и записать это в план.
 - Порт API локально — 3000 (локальная настройка по выбору пользователя 2026-12-11, не решение уровня DECISIONS; конфликт с другим проектом на `127.0.0.1:3000` не трогаем).
-- Имена сервисов, заложенные в код и CI: Render — `q-card-api` (`https://q-card-api.onrender.com`), Cloudflare Pages — `q-card` (`https://q-card.pages.dev`). Если при создании (Task 9) имя оказалось занятым, замени адреса в `apps/web/src/environments/environment.ts` и в переменных GitHub, больше нигде.
+- Имена сервисов, заложенные в код и CI: Render — `q-card-api` (`https://q-card-api.onrender.com`), Cloudflare Pages — `q-card` (`https://q-card.pages.dev`). Если при создании (Task 9) имя оказалось занятым, замени адреса в `apps/web/src/environments/environment.ts` и в переменных GitHub, больше нигде. **Факт после Task 9:** проект Pages `q-card` получил адрес `https://q-card-5gh.pages.dev` (поддомен `q-card` в `pages.dev` занят). В код адрес фронта не зашит: он нужен только в `WEB_ORIGIN` на Render и в проверке критерия; тесты используют `q-card.pages.dev` как пример.
 - Решения, на которые опирается план: `docs/DECISIONS.md` §6 (Drizzle, драйвер, строки Neon), §7 (`app_meta`), §8 (хостинг, контракт `/api/health`, `APP_VERSION`, health check Render, деплой, секреты), §9 (Vitest 5), §11 (Node 26).
 
 ---
@@ -1630,11 +1630,11 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 
 Из `docs/ROADMAP.md`: «публичный URL фронта показывает «API: ok, DB: ok»; push в `main` с зелёным CI сам выкатывает обе части».
 
-- [ ] `https://q-card.pages.dev` (Playwright, мобильный viewport) показывает `API: ok, DB: ok (<sha7>)`, где `<sha7>` — первые 7 символов `git rev-parse origin/main`; в консоли браузера нет ошибок (CORS в том числе).
+- [ ] `https://q-card-5gh.pages.dev` (Playwright, мобильный viewport) показывает `API: ok, DB: ok (<sha7>)`, где `<sha7>` — первые 7 символов `git rev-parse origin/main`; в консоли браузера нет ошибок (CORS в том числе).
 - [ ] `curl -s https://q-card-api.onrender.com/api/health` → `200`, `db: "ok"`, `version` равен SHA `main`.
 - [ ] Последний запуск CI на `main` (`gh run list --branch main --limit 1`) — `success`, job `deploy` выполнил все шаги: миграции, deploy hook, ожидание версии, `pages deploy`. Ручных деплоев не было.
 - [ ] В Neon есть таблица `app_meta` (видна в Neon Console → Tables) — миграции применены из CI.
-- [ ] Превью pull request открывается по адресу `pr-<номер>.q-card.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
+- [ ] Превью pull request открывается по адресу `pr-<номер>.q-card-5gh.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
 - [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — зелёные; `npm audit` — `found 0 vulnerabilities`; `apps/api` на Vitest 5, без собственного Prettier и скрипта `format`, `@types/node` 26.
 
 ## От тебя
