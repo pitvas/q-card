@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task (M3–M14 — отдельный исполнитель на задачу, затем ревью соответствия и ревью качества; см. `CLAUDE.md`). Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Ветки и коммиты:** `main` ← `dev` ← `m4-guest-workspaces` (создана от `dev`). Исключение — Task 1: временный эндпоинт выкатывается раньше остального этапа, поэтому идёт отдельной веткой `chore/ip-probe` от `dev` с собственным pull request; Task 2 вливает `dev` обратно в ветку этапа (`git merge`, не rebase). В шаге «Checkpoint» исполнитель запускает проверки задачи и при зелёных проверках делает коммит; в коммит — только файлы задачи (`git add <файлы>`), после коммита — `git push`. Перенос `dev` в `main` — только по команде пользователя (в этапе их два: после Task 1 и после закрытия).
+> **Ветки и коммиты:** `main` ← `dev` ← `m4-guest-workspaces` (создана от `dev`). Исключение — Task 1: временный эндпоинт выкатывается раньше остального этапа, поэтому идёт отдельной веткой `chore/ip-probe` с собственным pull request в `dev`. Она создаётся от ветки этапа после коммита плана, чтобы запись DECISIONS об эндпоинте попала в `dev` и на прод вместе с ним; Task 2 вливает `dev` обратно в ветку этапа (`git merge`, не rebase). В шаге «Checkpoint» исполнитель запускает проверки задачи и при зелёных проверках делает коммит; в коммит — только файлы задачи (`git add <файлы>`), после коммита — `git push`. Перенос `dev` в `main` — только по команде пользователя (в этапе их два: после Task 1 и после закрытия).
 
-> **Модель исполнителей:** все задачи — `sonnet`. Если исполнитель вернул «заблокирован» из-за сложности — повторить на модели сессии. Задачи 5–6 (guard и лимиты) после ревью проверяет `security-reviewer`, задачу 7 (Dexie) — `sync-reviewer`.
+> **Модель исполнителей:** все задачи — `sonnet`. Если исполнитель вернул «заблокирован» из-за сложности — повторить на модели сессии. Задачу 1 (новый публичный маршрут) и задачи 4–6 (токен, guard, лимиты) после ревью проверяет `security-reviewer`, задачу 7 (Dexie) — `sync-reviewer`.
 
 **Goal:** у каждого посетителя своё пространство на сервере: `POST /api/workspaces` выдаёт токен устройства, остальные маршруты требуют `Authorization: Bearer`, лимиты запросов защищают публичное демо; клиент создаёт пространство при первом визите и хранит токен в IndexedDB.
 
-**Architecture:** Сервер: таблицы `workspaces` и `devices` (в `devices` — SHA-256-хэш токена). Два глобальных guard в порядке объявления: `AppThrottlerGuard` (наследник `ThrottlerGuard`: лимит `device` 120/мин по хэшу токена или по IP без токена; лимит `guest` 10/час по IP только на создании пространства; на 429 всегда ставит `Retry-After`) и `DeviceAuthGuard` (Bearer → устройство; `@Public()` — исключения; раз в час обновляет `devices.last_seen_at` и `workspaces.last_active_at`). Ошибки 401 — тело `{ code, message }` со схемой в `packages/shared`. Клиент: Dexie-база `q-card` с таблицей `session`; `SessionService` отдаёт токен (из базы или создаёт пространство, один запрос на все параллельные вызовы); функциональный интерсептор подставляет токен в запросы к API, кроме публичных, и на 401 один раз пересоздаёт пространство и повторяет запрос. Создание пространства запускается при старте в фоне и не блокирует отрисовку (Render просыпается до минуты, DECISIONS §8).
+**Architecture:** Сервер: таблицы `workspaces` и `devices` (в `devices` — SHA-256-хэш токена). Два глобальных guard в порядке объявления: `AppThrottlerGuard` (наследник `ThrottlerGuard`: потолок `ip` 300/мин на все запросы; лимит `device` 120/мин по хэшу токена, когда он есть; лимит `guest` 10/час по IP только на создании пространства; на 429 всегда ставит `Retry-After`) и `DeviceAuthGuard` (Bearer → устройство; `@Public()` — исключения; раз в час обновляет `devices.last_seen_at` и `workspaces.last_active_at`). Ошибки 401 — тело `{ code, message }` со схемой в `packages/shared`. Клиент: Dexie-база `q-card` с таблицей `session`; `SessionService` отдаёт токен (из базы или создаёт пространство, один запрос на все параллельные вызовы); функциональный интерсептор подставляет токен в запросы к API, кроме публичных, и на `401 workspace_not_found` один раз пересоздаёт пространство и повторяет запрос (сообщение пользователю и очистка локальной копии — M12). Создание пространства запускается при старте в фоне и не блокирует отрисовку (Render просыпается до минуты, DECISIONS §8).
 
 **Tech Stack:** NestJS 12.6, `@nestjs/throttler` 6.8.0, Drizzle `1.0.0-rc.6` (PGlite / node-postgres), `node:crypto`, Zod 4; Angular 22.3, Dexie 4.4.7, `fake-indexeddb` 6.2.9 (unit-тесты), Playwright 1.66.
 
@@ -21,7 +21,7 @@
   - Drizzle rc.6: `uuid().primaryKey().defaultRandom()` → `gen_random_uuid()` (работает в PGlite 0.6.3 без расширений); `timestamp(name, { withTimezone: true })`; `.references(() => t.id, { onDelete: 'cascade' })`; третий аргумент `pgTable` — функция, возвращающая объект с индексами.
   - Dexie 4.4.7 (Apache-2.0, ESM, тип `EntityTable`); `fake-indexeddb` 6.2.9 (Apache-2.0, `import 'fake-indexeddb/auto'`); в `@angular/build:unit-test` опция `setupFiles` (массив путей).
 - Решения: DECISIONS §4 (токен 256 бит в `Authorization: Bearer`, в базе SHA-256-хэш, cookie нет), §7 (`workspaces`, `devices`, `touched_at`), §8 («Лимиты и защита»: 120 запросов/мин на устройство, создание гостя 10/час с IP, 429 + `Retry-After`, `trust proxy`; «Автоудаление»: `last_active_at` не чаще раза в час на устройство; проверка `trust proxy` временным эндпоинтом), §9 (Playwright 2–3 сценария — новый сценарий не добавляем, расширяем существующий).
-- Вне M4 (не делать): баннер гостя и сообщение «пространство удалено» при `workspace_not_found` (M12), очистка пустышек и предохранитель размера БД (M12), выставление `touched_at` (первое собственное действие появится в M5).
+- Вне M4 (не делать): баннер гостя, сообщение «пространство удалено» и очистка локальной копии при `workspace_not_found` (M12), очистка пустышек и предохранитель размера БД (M12), выставление `touched_at` (ROADMAP M5).
 
 ---
 
@@ -65,7 +65,7 @@ q-card/
 
 ### Task 1: Временный эндпоинт `GET /api/debug/ip` (отдельный релиз)
 
-**Ветка:** `chore/ip-probe` от `dev` (не от ветки этапа).
+**Ветка:** `chore/ip-probe` от `m4-guest-workspaces` на коммите плана (`docs: plan M4 and record its decisions`), до любых задач кода: так в `dev` уходят эндпоинт и записи DECISIONS/ROADMAP/плана, которые его описывают.
 
 **Files:**
 - Create: `apps/api/src/debug/debug-ip.controller.ts`, `apps/api/test/debug-ip.e2e-spec.ts`
@@ -74,7 +74,9 @@ q-card/
 - [ ] **Step 1: Ветка**
 
 ```bash
-git switch dev && git pull --ff-only && git switch -c chore/ip-probe
+git fetch origin && git switch m4-guest-workspaces && git pull --ff-only
+git log --oneline origin/dev..HEAD   # только коммит плана
+git switch -c chore/ip-probe
 ```
 
 - [ ] **Step 2: Тест** — `apps/api/test/debug-ip.e2e-spec.ts`:
@@ -165,6 +167,8 @@ gh pr create --base dev --title "feat(api): temporary trust proxy probe" --body-
 gh pr checks --watch && gh pr merge --merge --delete-branch
 ```
 
+Перед слиянием — `security-reviewer` на эндпоинт (отдаёт только адрес и заголовки самого запроса, без логов и хранения).
+
 - [ ] **Step 7: Выкатка — команда пользователя.** Координатор просит пользователя перенести `dev` → `main` (PR `release: trust proxy probe`). После его команды: PR, `gh pr checks --watch`, слияние, ожидание job `deploy`, проверка `curl -s https://q-card-api.onrender.com/api/health` → `version` = SHA слияния.
 
 - [ ] **Step 8: Проверка на проде** (координатор, не исполнитель):
@@ -177,7 +181,7 @@ curl -4 -s -H 'X-Forwarded-For: 198.51.100.7' https://q-card-api.onrender.com/ap
 
 `/cdn-cgi/trace` своего сайта на Cloudflare Pages показывает настоящий IP клиента без обращения к сторонним сервисам. Expected: в обоих ответах `ip` равен IP из trace; во втором `forwardedFor` начинается с `198.51.100.7`, но `ip` не `198.51.100.7`. Записать оба ответа (без IP пользователя — заменить на `<client>`) в отчёт задачи.
 
-Если `ip` не совпал с настоящим: найти позицию настоящего IP в `forwardedFor`, считая справа (последняя запись — 1). Значение `trust proxy` = эта позиция. Изменение `app.set('trust proxy', N)` в `configure-app.ts`, ожидание `1` в `test/http.e2e-spec.ts` и текст DECISIONS §8 — через `/decision` и отдельный коммит в Task 2. Если настоящего IP в цепочке нет вовсе, а `cfConnectingIp` совпадает — остановиться и вынести пользователю выбор (доверять `CF-Connecting-IP` небезопасно, если запрос может прийти на Render мимо Cloudflare).
+Если `ip` не совпал с настоящим: найти позицию настоящего IP в `forwardedFor`, считая справа (последняя запись — 1). Значение `trust proxy` = эта позиция. Изменение `app.set('trust proxy', N)` в `configure-app.ts`, ожидания в тестах, которые подставляют адрес через `X-Forwarded-For` (`test/http.e2e-spec.ts`, `test/debug-ip.e2e-spec.ts`, а если Task 6 уже написан — `test/throttling.e2e-spec.ts`: при N хопах адрес клиента — N-я запись справа), и текст DECISIONS §8 — через `/decision` и отдельный коммит в Task 2. Если настоящего IP в цепочке нет вовсе, а `cfConnectingIp` совпадает — остановиться и вынести пользователю выбор (доверять `CF-Connecting-IP` небезопасно, если запрос может прийти на Render мимо Cloudflare).
 
 ---
 
@@ -195,7 +199,7 @@ git push
 ```
 Expected: merge без конфликтов; e2e API проходят (включая `debug-ip`).
 
-- [ ] **Step 2: Результат проверки.** Если Task 1 Step 8 подтвердил `trust proxy = 1` — шаг пустой, отметить «подтверждено: <дата>, ответы в отчёте Task 1». Иначе — правка из Task 1 Step 8 (`configure-app.ts`, `test/http.e2e-spec.ts`, DECISIONS через `/decision`), проверки и коммит `fix(api): trust <N> proxy hops on Render`.
+- [ ] **Step 2: Результат проверки.** Если Task 1 Step 8 подтвердил `trust proxy = 1` — шаг пустой, отметить «подтверждено: <дата>, ответы в отчёте Task 1». Иначе — правка из Task 1 Step 8 (`configure-app.ts`, `test/http.e2e-spec.ts`, `test/debug-ip.e2e-spec.ts`, DECISIONS через `/decision`; Task 6 тогда пишет `throttling.e2e-spec.ts` под N хопов), проверки и коммит `fix(api): trust <N> proxy hops on Render`.
 
 ---
 
@@ -922,12 +926,31 @@ describe('Rate limits (e2e)', () => {
     await current(other).expect(200);
   });
 
-  it('limits requests without a token by IP', async () => {
-    for (let i = 0; i < 120; i++) {
+  it('caps requests without a token at 300 per minute per IP', async () => {
+    for (let i = 0; i < 300; i++) {
       await http().get('/api/health').set('X-Forwarded-For', '203.0.113.5').expect(200);
     }
-    expectRetryAfter(await http().get('/api/health').set('X-Forwarded-For', '203.0.113.5'));
+    const blocked = await http().get('/api/health').set('X-Forwarded-For', '203.0.113.5');
+    expectRetryAfter(blocked);
+    expect(Number(blocked.headers['retry-after'])).toBeLessThanOrEqual(60);
     await http().get('/api/health').set('X-Forwarded-For', '203.0.113.6').expect(200);
+  });
+
+  it('does not let random tokens bypass the IP cap', async () => {
+    // Каждый случайный токен получает свой счётчик устройства — держит только потолок с IP.
+    for (let i = 0; i < 300; i++) {
+      await http()
+        .get('/api/workspaces/current')
+        .set('X-Forwarded-For', '203.0.113.7')
+        .set('Authorization', `Bearer ${String(i).padStart(43, 'r')}`)
+        .expect(401);
+    }
+    expectRetryAfter(
+      await http()
+        .get('/api/workspaces/current')
+        .set('X-Forwarded-For', '203.0.113.7')
+        .set('Authorization', `Bearer ${'s'.repeat(43)}`),
+    );
   });
 });
 ```
@@ -955,10 +978,25 @@ const GUEST_CREATION = 'q-card:guestCreation';
 /** Маршрут создания гостя: на нём дополнительно действует лимит `guest` (10 в час с IP). */
 export const GuestCreationLimit = () => SetMetadata(GUEST_CREATION, true);
 
+const asRequest = (request: Record<string, unknown>) => request as unknown as Request;
+const bearerOf = (request: Record<string, unknown>) =>
+  parseBearer(asRequest(request).headers.authorization);
+const byIp = (request: Record<string, unknown>) => `ip:${asRequest(request).ip}`;
+
 /** Лимиты публичного демо (DECISIONS §8). Хранилище in-memory: один инстанс Render. */
 export const THROTTLERS: ThrottlerOptions[] = [
-  // 120 запросов в минуту на устройство; без токена — на IP.
-  { name: 'device', ttl: 60_000, limit: 120 },
+  // Потолок с IP на все запросы. Лимит устройства ниже считается по токену до проверки в базе,
+  // поэтому без потолка случайные токены и запросы без токена ничем не ограничены.
+  { name: 'ip', ttl: 60_000, limit: 300, getTracker: byIp },
+  {
+    name: 'device',
+    ttl: 60_000,
+    limit: 120,
+    skipIf: (context: ExecutionContext) =>
+      bearerOf(context.switchToHttp().getRequest<Record<string, unknown>>()) === null,
+    getTracker: (request: Record<string, unknown>) =>
+      `device:${hashDeviceToken(bearerOf(request)!)}`,
+  },
   {
     name: 'guest',
     ttl: 3_600_000,
@@ -966,17 +1004,12 @@ export const THROTTLERS: ThrottlerOptions[] = [
     skipIf: (context: ExecutionContext) =>
       Reflect.getMetadata(GUEST_CREATION, context.getHandler()) !== true,
     // Только IP: заголовок Authorization на этом маршруте клиент выбирает сам.
-    getTracker: (request: Record<string, unknown>) => `ip:${(request as unknown as Request).ip}`,
+    getTracker: byIp,
   },
 ];
 
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
-  /** Устройство — по хэшу токена из заголовка (без похода в базу); без токена — IP. */
-  protected override async getTracker(request: Record<string, unknown>): Promise<string> {
-    const token = parseBearer((request as unknown as Request).headers.authorization);
-    return token ? `device:${hashDeviceToken(token)}` : `ip:${(request as unknown as Request).ip}`;
-  }
 
   /** Throttler ставит `Retry-After-<имя>`; клиенту обещан обычный `Retry-After` (DECISIONS §8). */
   protected override async throwThrottlingException(
@@ -992,7 +1025,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-Если сигнатуры `getTracker`/`skipIf` в `node_modules/@nestjs/throttler/dist/*.d.ts` отличаются — подогнать типы (не логику) и сообщить.
+Ключ счётчика задаёт `getTracker` каждого throttler'а (он важнее метода guard), поэтому `AppThrottlerGuard` переопределяет только ответ 429. Если сигнатуры `getTracker`/`skipIf` в `node_modules/@nestjs/throttler/dist/*.d.ts` отличаются — подогнать типы (не логику) и сообщить.
 
 `apps/api/src/app.module.ts`: импорт `ThrottlerModule` из `@nestjs/throttler`, `AppThrottlerGuard, THROTTLERS` из `./http/throttling.js`; `imports: [EnvModule, DatabaseModule, ThrottlerModule.forRoot(THROTTLERS), WorkspacesModule]`; `providers` — **сначала** throttler, потом авторизация (лимит считается до похода в базу):
 
@@ -1016,7 +1049,7 @@ Expected: все e2e проходят. Тест `workspaces.e2e-spec.ts` не у
 ```bash
 npm run format:check && npm run lint -w api && npm test -w api && npm run test:e2e -w api && npm run build -w api
 git add apps/api/package.json package-lock.json apps/api/src/http/throttling.ts apps/api/src/app.module.ts apps/api/src/workspaces/workspaces.controller.ts apps/api/test/throttling.e2e-spec.ts
-git commit -m "feat(api): rate limit devices and guest creation"
+git commit -m "feat(api): rate limit devices, IPs and guest creation"
 git push
 ```
 
@@ -1327,11 +1360,25 @@ describe('authInterceptor', () => {
   it('gives up after the second 401', async () => {
     session.token.mockResolvedValueOnce(TOKEN).mockResolvedValueOnce(FRESH);
     const result = firstValueFrom(http.get('/api/workspaces/current'));
+    const notFound = { code: 'workspace_not_found', message: 'x' };
     const unauthorized = { status: 401, statusText: 'Unauthorized' };
-    (await nextRequest('/api/workspaces/current')).flush({}, unauthorized);
-    (await nextRequest('/api/workspaces/current')).flush({}, unauthorized);
+    (await nextRequest('/api/workspaces/current')).flush(notFound, unauthorized);
+    (await nextRequest('/api/workspaces/current')).flush(notFound, unauthorized);
     await expect(result).rejects.toMatchObject({ status: 401 });
     expect(session.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['missing_token', { code: 'missing_token', message: 'x' }],
+    ['an unknown body', {}],
+  ])('keeps the token on a 401 with %s', async (_case, body) => {
+    const result = firstValueFrom(http.get('/api/workspaces/current'));
+    (await nextRequest('/api/workspaces/current')).flush(body, {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(session.reset).not.toHaveBeenCalled();
   });
 
   it('does not touch the token on other errors', async () => {
@@ -1354,6 +1401,7 @@ import {
   type HttpRequest,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { authErrorSchema } from '@q-card/shared';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SessionService } from './session.service';
@@ -1369,10 +1417,17 @@ function needsToken(request: HttpRequest<unknown>): boolean {
 const withToken = (request: HttpRequest<unknown>, token: string) =>
   request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 
+/** Сервер не знает токен: пространство или устройство удалено (DECISIONS §8). */
+function isWorkspaceNotFound(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 401) return false;
+  const body = authErrorSchema.safeParse(error.error);
+  return body.success && body.data.code === 'workspace_not_found';
+}
+
 /**
- * Токен устройства в каждом запросе к API (DECISIONS §4). На 401 токен забывается,
- * создаётся новое пространство и запрос повторяется один раз. Сообщение пользователю
- * и очистка локальных данных при `workspace_not_found` — M12.
+ * Токен устройства в каждом запросе к API (DECISIONS §4). На `401 workspace_not_found` токен
+ * забывается, создаётся новое пространство и запрос повторяется один раз. `missing_token` —
+ * ошибка клиента, токен не трогаем. Сообщение пользователю и очистка локальной копии — M12.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!needsToken(request)) return next(request);
@@ -1381,9 +1436,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     switchMap((token) =>
       next(withToken(request, token)).pipe(
         catchError((error: unknown) => {
-          if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
-            return throwError(() => error);
-          }
+          if (!isWorkspaceNotFound(error)) return throwError(() => error);
           return from(session.reset(token)).pipe(
             switchMap(() => from(session.token())),
             switchMap((fresh) => next(withToken(request, fresh))),
@@ -1411,7 +1464,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 - [ ] **Step 4: Запустить — проходит**
 
 Run: `npm test -w web && npm run build -w web`
-Expected: все тесты web проходят (+7), сборка без предупреждений бюджета. Тесты оболочки (`shell.spec`, `settings-page.spec`, `app.spec`) не трогают интерсептор — если какой-то начнёт видеть лишний `POST /api/workspaces`, значит он поднимает `appConfig`; сообщить, не ослабляя `http.verify()`.
+Expected: все тесты web проходят (+9), сборка без предупреждений бюджета. Тесты оболочки (`shell.spec`, `settings-page.spec`, `app.spec`) не трогают интерсептор — если какой-то начнёт видеть лишний `POST /api/workspaces`, значит он поднимает `appConfig`; сообщить, не ослабляя `http.verify()`.
 
 - [ ] **Step 5: Checkpoint**
 
@@ -1571,7 +1624,20 @@ Expected: всё с кодом 0; `npm audit` — `found 0 vulnerabilities`.
 
 - [ ] **Step 3: Pull request `m4-guest-workspaces` → `dev`** — `gh pr checks --watch` (`verify`, `e2e`, `preview`), затем `gh pr merge --merge --delete-branch`.
 
-- [ ] **Step 4: Предложить пользователю перенос `dev` → `main`.** После выкатки по его команде: `curl -s -o /dev/null -w '%{http_code}' https://q-card-api.onrender.com/api/debug/ip` — эндпоинт удалён; `curl -s -X POST https://q-card-api.onrender.com/api/workspaces` → 201 с токеном (одно пространство-пустышку на проде создать допустимо).
+Этап закрывается в два шага (`CLAUDE.md`, «Этапы, чей критерий требует прода»): временный эндпоинт живёт на проде с Task 1, и M4 не закрыт, пока он там отвечает.
+
+- [ ] **Step 4: Предложить пользователю перенос `dev` → `main`.** Выполняется только по его команде.
+
+- [ ] **Step 5: Второй шаг закрытия — `/milestone-close M4` на проде** после выкатки:
+
+```bash
+curl -s https://q-card-api.onrender.com/api/health                                   # version = SHA слияния
+curl -s -o /dev/null -w '%{http_code}\n' https://q-card-api.onrender.com/api/debug/ip  # 404
+curl -s -o /dev/null -w '%{http_code}\n' https://q-card-api.onrender.com/api/workspaces/current  # 401
+curl -s -X POST https://q-card-api.onrender.com/api/workspaces                       # 201 и {"token":"…"}
+```
+
+Одно пространство-пустышка на проде допустимо: его уберёт очистка M12. Если эндпоинт отвечает не 404 — этап не закрыт, исправление новой веткой от `dev`.
 
 ---
 
@@ -1581,8 +1647,8 @@ Expected: всё с кодом 0; `npm audit` — `found 0 vulnerabilities`.
 
 - [ ] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
 - [ ] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
-- [ ] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, без токена — по IP, `429` + `Retry-After`.
-- [ ] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён (Task 10).
+- [ ] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
+- [ ] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён из кода (Task 10) и с прода — `GET /api/debug/ip` → 404 (Task 11 Step 5, второй шаг закрытия).
 - [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
 
 ## От тебя
