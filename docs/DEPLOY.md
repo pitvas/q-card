@@ -75,5 +75,6 @@ gh variable set PAGES_PROJECT --body q-card
 
 ## Проверка
 
-После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card-5gh.pages.dev показывает
-`API: ok, DB: ok (<sha>)`, где `<sha>` — первые 7 символов последнего коммита `main`.
+После push в `main`: Actions → CI → job `deploy` зелёный; https://q-card-5gh.pages.dev/settings
+в английском интерфейсе показывает `API: ok, DB: ok (<sha>)` (в русском — `API: работает, база: работает (<sha>)`),
+где `<sha>` — первые 7 символов последнего коммита `main`.

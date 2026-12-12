@@ -20,6 +20,8 @@ npm run format:check && npm run lint && npm test && npm run build
 
 `packages/shared` собирается первым: оба приложения импортируют `@q-card/shared` из `dist`. Если тест приложения не видит свежий код из shared, пересобери его: `npm run build -w @q-card/shared`.
 
+Если задача меняет интерфейс, дополнительно запусти `npm run e2e` (Playwright в мобильном Chromium с axe; браузер ставится один раз командой `npx playwright install chromium`).
+
 ## Жёсткие ограничения
 
 - **TypeScript `~6.0`.** Angular 22 требует `>=6.0 <6.1`. Не обновляй до 7, даже если npm предлагает.
