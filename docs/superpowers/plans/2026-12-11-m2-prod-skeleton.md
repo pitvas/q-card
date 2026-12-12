@@ -1560,9 +1560,9 @@ git push
 
 **Files:** нет (изменения — во внешних сервисах). Если имена сервисов оказались заняты — Modify: `apps/web/src/environments/environment.ts`, `apps/api/test/create-test-app.ts`, `.env.example`, `docs/DEPLOY.md`.
 
-- [ ] **Step 1: Пользователь выполняет `docs/DEPLOY.md`, разделы 1–4.** Исполнитель не вводит токены, пароли и строки подключения — только подсказывает по шагам.
+- [x] **Step 1: Пользователь выполняет `docs/DEPLOY.md`, разделы 1–4.** Исполнитель не вводит токены, пароли и строки подключения — только подсказывает по шагам.
 
-- [ ] **Step 2: Проверить, что всё на месте (значения секретов не видны)**
+- [x] **Step 2: Проверить, что всё на месте (значения секретов не видны)**
 
 ```bash
 gh secret list --repo pitvas/q-card
@@ -1571,7 +1571,7 @@ gh variable list --repo pitvas/q-card
 ```
 Expected: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; в `production` — `DATABASE_URL_UNPOOLED`, `RENDER_DEPLOY_HOOK_URL`; переменные `API_URL`, `PAGES_PROJECT`.
 
-- [ ] **Step 3: Если выданные имена отличаются от `q-card-api` / `q-card`** — заменить адреса в файлах из списка выше и Checkpoint:
+- [x] **Step 3: Если выданные имена отличаются от `q-card-api` / `q-card`** — заменить адреса в файлах из списка выше и Checkpoint: Факт: Render — `q-card-api` совпал; Pages — `q-card`, но домен `q-card-5gh.pages.dev` (в код не зашит, поправлены `docs/DEPLOY.md` и критерий, коммит `cd90ad9`).
 
 ```bash
 npm test && npm run build && npm run format:check
