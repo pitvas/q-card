@@ -12,12 +12,16 @@
   "private": true,
   "packageManager": "npm@11.21.3",
   "dependencies": {
+    "@angular/cdk": "^22.3.3",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
+    "@angular/material": "^22.3.3",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@material-symbols/svg-400": "^0.51.0",
     "@q-card/shared": "*",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
