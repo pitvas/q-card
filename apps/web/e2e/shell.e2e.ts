@@ -45,7 +45,7 @@ test.afterEach(() => {
 
 test('English browser: decks screen, API status, accessibility', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Decks' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, exact: true, name: 'Decks' })).toBeVisible();
   await expect(page).toHaveTitle('Decks · q-card');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await bodyBackground(page)).toBe(LIGHT_SURFACE);
@@ -53,7 +53,9 @@ test('English browser: decks screen, API status, accessibility', async ({ page }
   await expectNoAxeViolations(page);
 
   await page.getByRole('link', { name: 'Settings' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, exact: true, name: 'Settings' }),
+  ).toBeVisible();
   await expect(page.getByTestId('api-status')).toHaveText('API: ok, DB: ok (e2e)');
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
@@ -62,16 +64,21 @@ test('English browser: decks screen, API status, accessibility', async ({ page }
 test('settings: language and theme switch and survive a reload', async ({ page }) => {
   await page.goto('/settings');
   await page.getByTestId('lang-ru').locator('button').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, exact: true, name: 'Настройки' }),
+  ).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page).toHaveTitle('Настройки · q-card');
+  await expectTouchTargets(page);
 
   await page.getByTestId('theme-dark').locator('button').click();
   await expect(page.locator('html')).toHaveClass(/theme-dark/);
   await expect.poll(() => bodyBackground(page)).toBe(DARK_SURFACE);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, exact: true, name: 'Настройки' }),
+  ).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/theme-dark/);
   expect(await bodyBackground(page)).toBe(DARK_SURFACE);
   await expectNoAxeViolations(page);
@@ -85,7 +92,9 @@ test.describe('Russian browser with a dark system theme', () => {
 
   test('starts in Russian with the dark theme and passes axe', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Колоды' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, exact: true, name: 'Колоды' }),
+    ).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     expect(await bodyBackground(page)).toBe(DARK_SURFACE);
     await expectTouchTargets(page);
