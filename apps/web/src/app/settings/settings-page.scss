@@ -6,6 +6,9 @@
   @include mat.button-toggle-overrides(
     (
       height: 48px,
+      // Выбранное состояние контрастное (WCAG 1.4.11): галочка скрыта, отличие только цветом.
+      selected-state-background-color: var(--mat-sys-primary),
+      selected-state-text-color: var(--mat-sys-on-primary),
     )
   );
 }
@@ -20,8 +23,31 @@ h2 {
 }
 
 mat-button-toggle-group {
-  max-width: 100%;
-  overflow-x: auto;
+  display: flex;
+  width: 100%;
+}
+
+mat-button-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+// Подпись внутри переключателя рисует Material: без ::ng-deep не дать ей перенос на две строки.
+:host ::ng-deep .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding-inline: 8px;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
+}
+
+// Рамка фокуса по умолчанию почти сливается с залитым primary фоном выбранного переключателя.
+:host ::ng-deep .mat-button-toggle-checked .mat-focus-indicator {
+  --mat-focus-indicator-border-color: var(--mat-sys-on-primary);
 }
 
 mat-icon {

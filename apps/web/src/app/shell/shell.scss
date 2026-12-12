@@ -6,10 +6,13 @@
   min-height: 100dvh;
 }
 
-.toolbar {
+.header {
   position: sticky;
   top: 0;
   z-index: 1;
+}
+
+.toolbar {
   box-sizing: border-box;
   height: auto;
   min-height: calc(64px + env(safe-area-inset-top));
@@ -51,8 +54,8 @@ a[matIconButton] {
 }
 
 .active {
-  background-color: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
 }
 
 .content {

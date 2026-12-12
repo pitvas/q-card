@@ -26,6 +26,7 @@ describe('Shell', () => {
   it('shows the toolbar and the decks screen at /', async () => {
     const harness = await RouterTestingHarness.create('/');
     const root: HTMLElement = harness.routeNativeElement!.ownerDocument.body;
+    expect(root.querySelector('header mat-toolbar')).not.toBeNull();
     expect(root.querySelector('mat-toolbar a[href="/"]')?.textContent?.trim()).toBe('q-card');
     expect(root.querySelector('a[href="/settings"]')?.getAttribute('aria-label')).toBe('Settings');
     expect(root.querySelector('main h1')?.textContent?.trim()).toBe('Decks');
