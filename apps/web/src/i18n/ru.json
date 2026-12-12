@@ -1,0 +1,20 @@
+{
+  "app": { "name": "q-card" },
+  "nav": { "home": "q-card, колоды", "settings": "Настройки" },
+  "decks": {
+    "title": "Колоды",
+    "empty": "Колод пока нет. Создание колод появится в следующем обновлении."
+  },
+  "settings": {
+    "title": "Настройки",
+    "theme": { "label": "Тема", "system": "Как в системе", "light": "Светлая", "dark": "Тёмная" },
+    "language": { "label": "Язык", "en": "English", "ru": "Русский" },
+    "status": { "label": "Состояние сервера" }
+  },
+  "status": {
+    "checking": "Проверяем API…",
+    "ok": "API: работает, база: работает ({{ version }})",
+    "dbUnavailable": "API: работает, база: недоступна ({{ version }})",
+    "unavailable": "API: недоступен"
+  }
+}
