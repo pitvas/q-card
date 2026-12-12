@@ -1686,14 +1686,14 @@ git push
 
 ### Task 11: Закрытие этапа
 
-- [ ] **Step 1: Полная проверка с чистой установки**
+- [x] **Step 1: Полная проверка с чистой установки**
 
 ```bash
 npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e && npm audit
 ```
 Expected: всё с кодом 0; `npm audit` — `found 0 vulnerabilities`.
 
-- [ ] **Step 2: `/milestone-close M4`** — критерий ниже; `spec-guardian`; `security-reviewer` на итог (guard, лимиты, токен, хранение на клиенте); `sync-reviewer` (Dexie-схема, токены устройств).
+- [x] **Step 2: `/milestone-close M4`** — критерий ниже; `spec-guardian`; `security-reviewer` на итог (guard, лимиты, токен, хранение на клиенте); `sync-reviewer` (Dexie-схема, токены устройств).
 
 - [ ] **Step 3: Pull request `m4-guest-workspaces` → `dev`** — `gh pr checks --watch` (`verify`, `e2e`, `preview`), затем `gh pr merge --merge --delete-branch`.
 
@@ -1718,11 +1718,20 @@ curl -s -X POST https://q-card-api.onrender.com/api/workspaces                  
 
 Из `docs/ROADMAP.md`: «новый браузер получает пространство; запросы без/с чужим токеном → 401; e2e-тесты guard и лимитов зелёные».
 
-- [ ] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
-- [ ] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
-- [ ] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
+- [x] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
+- [x] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
+- [x] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
 - [ ] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён из кода (Task 10) и с прода — `GET /api/debug/ip` → 404 (Task 11 Step 5, второй шаг закрытия).
-- [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
+- [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
+
+## Отступления при исполнении
+
+- `trust proxy = 3`, а не 1: проверка на проде показала цепочку «клиент → Cloudflare → балансировщик Render» (DECISIONS §8, журнал).
+- Ключ лимитов по адресу — `normalizeIp(ip, 64)` из `@nestjs/throttler` вместо своей `hextets()` из Task 6 Step 0: та хуже разбирала IPv4-mapped адреса (ревью безопасности). Решение §8 (IPv6 по /64) то же.
+- Счётчики лимитов общие для всех маршрутов (`generateKey` без имени обработчика), 429 без `X-RateLimit-*` и `Retry-After-<имя>`, `Retry-After` открыт через CORS `exposedHeaders`.
+- `@Public()` — только на методах; `test/public-routes.e2e-spec.ts` фиксирует список публичных маршрутов.
+- `SessionService` после ревью синхронизации: токен читается из Dexie при каждом вызове, создание пространства — под межвкладочным замком (Web Locks) с `add` вместо `put`, таймаут создания 90 с, при отказе записи в IndexedDB токен живёт в памяти вкладки без повторного создания.
+- Бюджет начального бандла поднят до 600 kB (DECISIONS §9).
 
 ## От тебя
 
