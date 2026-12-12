@@ -24,6 +24,7 @@ describe('SettingsPage', () => {
   });
 
   afterEach(() => {
+    http.verify();
     localStorage.clear();
     document.documentElement.classList.remove('theme-light', 'theme-dark');
     document.documentElement.lang = 'en';
@@ -40,6 +41,21 @@ describe('SettingsPage', () => {
     respond(http.expectOne(isHealth));
     await fixture.whenStable();
   }
+
+  it('shows that the API is being checked until it answers', async () => {
+    expect(status()).toBe('Checking the API…');
+    await flushHealth((req) => req.flush({ status: 'ok', version: 'dev', db: 'ok' }));
+  });
+
+  it('marks the current theme choice', async () => {
+    TestBed.inject(ThemeService).set('dark');
+    await fixture.whenStable();
+    expect(element().querySelector('[data-testid="theme-dark"]')?.classList).toContain(
+      'mat-button-toggle-checked',
+    );
+    expect(localStorage.getItem('q-card.theme')).toBe('dark');
+    http.expectOne(isHealth);
+  });
 
   it('shows API and DB status with a shortened commit SHA', async () => {
     await flushHealth((req) =>
