@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { HealthResponse } from '@q-card/shared';
 import { sql } from 'drizzle-orm';
 import { ENV, type Env } from '../config/env.js';
@@ -14,6 +14,7 @@ const DB_CHECK_TTL_MS = 30 * 60_000;
 
 @Injectable()
 export class HealthService {
+  private readonly logger = new Logger(HealthService.name);
   private dbOkUntil = 0;
 
   constructor(
@@ -30,9 +31,16 @@ export class HealthService {
   }
 
   private async queryDatabase(): Promise<boolean> {
+    // Причина пишется в лог Render: /api/health и логи — вся наблюдаемость MVP (DECISIONS §10).
+    // Сообщения ошибок pg не содержат строку подключения.
     const ok = await this.db.execute(sql`select 1`).then(
       () => true,
-      () => false,
+      (error: unknown) => {
+        this.logger.warn(
+          `Database check failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return false;
+      },
     );
     if (ok) this.dbOkUntil = Date.now() + DB_CHECK_TTL_MS;
     return ok;

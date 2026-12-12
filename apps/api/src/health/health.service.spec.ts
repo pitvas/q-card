@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { healthResponseSchema } from '@q-card/shared';
 import { ENV } from '../config/env.js';
@@ -30,6 +31,14 @@ describe('HealthService', () => {
     const result = await service.check();
     expect(result).toEqual({ status: 'degraded', version: 'abc1234', db: 'unavailable' });
     expect(healthResponseSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('logs why the database check failed', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const service = await createService(() => Promise.reject(new Error('connection refused')));
+    await service.check();
+    expect(warn).toHaveBeenCalledWith('Database check failed: connection refused');
+    warn.mockRestore();
   });
 
   describe('caching a healthy database check', () => {
