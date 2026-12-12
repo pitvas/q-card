@@ -11,6 +11,7 @@ import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
 import { BundledTranslocoLoader } from './core/bundled-transloco-loader';
 import { LanguageService } from './core/language.service';
+import { provideIcons } from './core/icons';
 import { LANGS } from './core/preferences';
 
 export const appConfig: ApplicationConfig = {
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withFetch()),
+    provideIcons(),
     provideTransloco({
       config: {
         availableLangs: [...LANGS],
