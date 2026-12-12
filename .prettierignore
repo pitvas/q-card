@@ -6,3 +6,5 @@ package-lock.json
 # Third-party agent skills and hand-written project docs keep their own formatting.
 .claude/skills
 docs
+# Drizzle migrations are generated and immutable once applied.
+apps/api/drizzle

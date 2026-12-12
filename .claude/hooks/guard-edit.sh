@@ -22,7 +22,7 @@ esac
 # Applied Drizzle migrations are immutable: changing one desyncs prod from the repo.
 # Creating a new migration file is allowed.
 case "$file" in
-  */drizzle/*.sql | */migrations/*.sql | */drizzle/meta/* | */migrations/meta/*)
+  */drizzle/*.sql | */migrations/*.sql | */drizzle/meta/* | */migrations/meta/* | */drizzle/*/snapshot.json)
     if [ -e "$file" ]; then
       echo "Blocked: $file is an existing migration. Generate a new migration instead of editing this one. If it was never applied anywhere, ask the user to confirm." >&2
       exit 2
