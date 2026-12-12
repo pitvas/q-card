@@ -20,7 +20,7 @@
   - Express 5 с `trust proxy = 1` берёт `req.ip` из самой правой записи `X-Forwarded-For`. Перед Render стоит Cloudflare, число хопов не задокументировано — его выясняет Task 1.
   - Drizzle rc.6: `uuid().primaryKey().defaultRandom()` → `gen_random_uuid()` (работает в PGlite 0.6.3 без расширений); `timestamp(name, { withTimezone: true })`; `.references(() => t.id, { onDelete: 'cascade' })`; третий аргумент `pgTable` — функция, возвращающая объект с индексами.
   - Dexie 4.4.7 (Apache-2.0, ESM, тип `EntityTable`); `fake-indexeddb` 6.2.9 (Apache-2.0, `import 'fake-indexeddb/auto'`); в `@angular/build:unit-test` опция `setupFiles` (массив путей).
-- Решения: DECISIONS §4 (токен 256 бит в `Authorization: Bearer`, в базе SHA-256-хэш, cookie нет), §7 (`workspaces`, `devices`, `touched_at`), §8 («Лимиты и защита»: 120 запросов/мин на устройство, создание гостя 10/час с IP, 429 + `Retry-After`, `trust proxy`; «Автоудаление»: `last_active_at` не чаще раза в час на устройство; проверка `trust proxy` временным эндпоинтом), §9 (Playwright 2–3 сценария — новый сценарий не добавляем, расширяем существующий).
+- Решения: DECISIONS §4 (токен 256 бит в `Authorization: Bearer`, в базе SHA-256-хэш, cookie нет), §7 (`workspaces`, `devices`, `touched_at`; удаление пространства каскадом по `workspace_id`), §8 («Лимиты и защита»: 120 запросов/мин на устройство, потолок 300/мин с IP на все запросы, создание гостя 10/час с IP, 429 + `Retry-After`, `trust proxy`; ответ `401 { code, message }` с кодами `missing_token`/`workspace_not_found`, публичные маршруты `GET /api/health` и `POST /api/workspaces`, `GET /api/workspaces/current` → `{ id, createdAt }`; «Автоудаление»: `last_active_at` не чаще раза в час на устройство; проверка `trust proxy` временным эндпоинтом), §9 (Playwright 2–3 сценария — новый сценарий не добавляем, расширяем существующий).
 - Вне M4 (не делать): баннер гостя, сообщение «пространство удалено» и очистка локальной копии при `workspace_not_found` (M12), очистка пустышек и предохранитель размера БД (M12), выставление `touched_at` (ROADMAP M5).
 
 ---
@@ -65,7 +65,7 @@ q-card/
 
 ### Task 1: Временный эндпоинт `GET /api/debug/ip` (отдельный релиз)
 
-**Ветка:** `chore/ip-probe` от `m4-guest-workspaces` на коммите плана (`docs: plan M4 and record its decisions`), до любых задач кода: так в `dev` уходят эндпоинт и записи DECISIONS/ROADMAP/плана, которые его описывают.
+**Ветка:** `chore/ip-probe` от `m4-guest-workspaces` на последнем docs-коммите плана (`docs: resolve the M4 plan review findings` или позже, если план правился), до любых задач кода: так в `dev` уходят эндпоинт и записи DECISIONS/ROADMAP/плана, которые его описывают.
 
 **Files:**
 - Create: `apps/api/src/debug/debug-ip.controller.ts`, `apps/api/test/debug-ip.e2e-spec.ts`
@@ -75,7 +75,7 @@ q-card/
 
 ```bash
 git fetch origin && git switch m4-guest-workspaces && git pull --ff-only
-git log --oneline origin/dev..HEAD   # только коммит плана
+git log --oneline origin/dev..HEAD   # только docs-коммиты плана и решений, без кода
 git switch -c chore/ip-probe
 ```
 
@@ -1593,7 +1593,7 @@ git rm -q apps/api/src/debug/debug-ip.controller.ts apps/api/test/debug-ip.e2e-s
 | `GET /api/workspaces/current` | токен устройства | Пространство токена |
 
 Токен устройства передаётся как `Authorization: Bearer <token>`; без него или с неизвестным — `401`
-с `{ code: 'missing_token' | 'workspace_not_found' }`. Лимит — 120 запросов в минуту на устройство,
+с `{ code: 'missing_token' | 'workspace_not_found' }`. Лимиты — 120 запросов в минуту на устройство и 300 в минуту с IP,
 при превышении — `429` и `Retry-After`.
 ```
 
