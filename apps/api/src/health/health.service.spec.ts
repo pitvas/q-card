@@ -31,4 +31,44 @@ describe('HealthService', () => {
     expect(result).toEqual({ status: 'degraded', version: 'abc1234', db: 'unavailable' });
     expect(healthResponseSchema.safeParse(result).success).toBe(true);
   });
+
+  describe('caching a healthy database check', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('does not query the database again within 30 minutes of a successful check', async () => {
+      const execute = vi.fn(() => Promise.resolve({ rows: [] }));
+      const service = await createService(execute);
+      await service.check();
+      vi.setSystemTime(new Date('2026-12-12T10:29:59Z'));
+      await expect(service.check()).resolves.toMatchObject({ db: 'ok' });
+      expect(execute).toHaveBeenCalledTimes(1);
+    });
+
+    it('queries the database again once 30 minutes have passed', async () => {
+      const execute = vi.fn(() => Promise.resolve({ rows: [] }));
+      const service = await createService(execute);
+      await service.check();
+      vi.setSystemTime(new Date('2026-12-12T10:30:00Z'));
+      await service.check();
+      expect(execute).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not cache a failed check', async () => {
+      const execute = vi
+        .fn<() => Promise<unknown>>()
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValueOnce({ rows: [] });
+      const service = await createService(execute);
+      await expect(service.check()).resolves.toMatchObject({ db: 'unavailable' });
+      await expect(service.check()).resolves.toMatchObject({ db: 'ok' });
+      expect(execute).toHaveBeenCalledTimes(2);
+    });
+  });
 });
