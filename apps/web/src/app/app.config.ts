@@ -6,18 +6,20 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
 import { BundledTranslocoLoader } from './core/bundled-transloco-loader';
 import { LanguageService } from './core/language.service';
 import { provideIcons } from './core/icons';
 import { LANGS } from './core/preferences';
+import { TranslatedTitleStrategy } from './core/translated-title-strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withFetch()),
     provideIcons(),
     provideTransloco({

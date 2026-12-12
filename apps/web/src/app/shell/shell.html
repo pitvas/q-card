@@ -1,0 +1,18 @@
+<mat-toolbar class="toolbar">
+  <a class="brand" routerLink="/" [attr.aria-label]="'nav.home' | transloco">{{
+    'app.name' | transloco
+  }}</a>
+  <span class="spacer"></span>
+  <a
+    matIconButton
+    routerLink="/settings"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [attr.aria-label]="'nav.settings' | transloco"
+  >
+    <mat-icon svgIcon="settings" aria-hidden="true" />
+  </a>
+</mat-toolbar>
+<main class="content">
+  <router-outlet />
+</main>
