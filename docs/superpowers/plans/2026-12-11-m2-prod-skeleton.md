@@ -1593,7 +1593,7 @@ Expected: всё с кодом 0; `found 0 vulnerabilities`.
 
 - [x] **Step 2: `/milestone-close M2`, часть без прода** — все пункты критерия, кроме продовых; `spec-guardian`, `security-reviewer` (итоговое состояние CORS и workflow), `ui-verifier` (локально). Отчёт пользователю: продовая часть ждёт переноса `dev` → `main`.
 
-- [ ] **Step 3: Pull request `m2-prod-skeleton` → `dev`**
+- [x] **Step 3: Pull request `m2-prod-skeleton` → `dev`**
 
 Сначала записать в `.git/PR_BODY.md` (вне рабочего дерева, в коммит не попадёт): что сделано по задачам 1–8, вывод Step 1, находки ревьюеров и как они закрыты, строку `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
@@ -1603,11 +1603,11 @@ gh pr checks --watch
 ```
 Expected: `verify` и `preview` зелёные. Превью открывается, но показывает `API: unavailable`, пока API ни разу не выкачен (первый деплой — из `main`); это ожидаемо.
 
-- [ ] **Step 4: Слить в `dev`** при зелёных проверках: `gh pr merge --merge --delete-branch`.
+- [x] **Step 4: Слить в `dev`** при зелёных проверках: `gh pr merge --merge --delete-branch`.
 
 **Шаг Б — после переноса `dev` → `main` по команде пользователя (это первая выкладка):**
 
-- [ ] **Step 5: Дождаться деплоя и проверить API**
+- [x] **Step 5: Дождаться деплоя и проверить API**
 
 ```bash
 gh run watch $(gh run list --branch main --limit 1 --json databaseId --jq '.[0].databaseId') --exit-status
@@ -1616,13 +1616,13 @@ git fetch origin && git rev-parse origin/main
 ```
 Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","db":"ok"} 200`.
 
-- [ ] **Step 5a: Если сборка на Render упала из-за версии Node** (Render официально не перечисляет Node 26) — показать пользователю лог сборки и остановиться: понижение версии — это изменение решения §11 через `/decision`.
+- [x] **Step 5a: Если сборка на Render упала из-за версии Node** (Render официально не перечисляет Node 26) — показать пользователю лог сборки и остановиться: понижение версии — это изменение решения §11 через `/decision`. — не понадобилось: Node 26 на Render собрался и стартовал.
 
-- [ ] **Step 5b: Если подключение к Neon падает с ошибкой `channel_binding`** — попросить пользователя проверить, что в `DATABASE_URL` на Render и в секрете `DATABASE_URL_UNPOOLED` нет `channel_binding`, а `sslmode=verify-full` на месте (`docs/DEPLOY.md`, раздел 1; с `sslmode=require` API в проде не стартует, DECISIONS §8), и перезапустить job `deploy`.
+- [x] **Step 5b: Если подключение к Neon падает с ошибкой `channel_binding`** — попросить пользователя проверить, что в `DATABASE_URL` на Render и в секрете `DATABASE_URL_UNPOOLED` нет `channel_binding`, а `sslmode=verify-full` на месте (`docs/DEPLOY.md`, раздел 1; с `sslmode=require` API в проде не стартует, DECISIONS §8), и перезапустить job `deploy`. — не понадобилось: миграция и API подключились к Neon с первого раза.
 
-- [ ] **Step 5c: `trust proxy = 1` на реальном Render.** Число прокси-хопов перед приложением в документации Render не подтверждено. В M2 нечего проверять снаружи: `req.ip` пока нигде не используется. Проверка переносится в M4 (`@nestjs/throttler`, 10 гостей/час с IP): там до включения лимитов добавляется временный лог `req.ip` + `X-Forwarded-For` и сверяется с реальным IP. Перенос записан в `docs/ROADMAP.md`, раздел M4.
+- [x] **Step 5c: `trust proxy = 1` на реальном Render.** Число прокси-хопов перед приложением в документации Render не подтверждено. В M2 нечего проверять снаружи: `req.ip` пока нигде не используется. Проверка переносится в M4 (`@nestjs/throttler`, 10 гостей/час с IP): там до включения лимитов добавляется временный лог `req.ip` + `X-Forwarded-For` и сверяется с реальным IP. Перенос записан в `docs/ROADMAP.md`, раздел M4. — перенесено в M4 (запись в `docs/ROADMAP.md`).
 
-- [ ] **Step 6: `/milestone-close M2`, продовая часть** — пункты критерия на публичных URL. Если что-то не прошло — исправление новой веткой `fix/<имя>` от `dev`.
+- [x] **Step 6: `/milestone-close M2`, продовая часть** — пункты критерия на публичных URL. Если что-то не прошло — исправление новой веткой `fix/<имя>` от `dev`.
 
 ---
 
@@ -1630,11 +1630,11 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 
 Из `docs/ROADMAP.md`: «публичный URL фронта показывает «API: ok, DB: ok»; push в `main` с зелёным CI сам выкатывает обе части».
 
-- [ ] `https://q-card-5gh.pages.dev` (Playwright, мобильный viewport) показывает `API: ok, DB: ok (<sha7>)`, где `<sha7>` — первые 7 символов `git rev-parse origin/main`; в консоли браузера нет ошибок (CORS в том числе).
-- [ ] `curl -s https://q-card-api.onrender.com/api/health` → `200`, `db: "ok"`, `version` равен SHA `main`.
-- [ ] Последний запуск CI на `main` (`gh run list --branch main --limit 1`) — `success`, job `deploy` выполнил все шаги: миграции, deploy hook, ожидание версии, `pages deploy`. Ручных деплоев не было.
-- [ ] В Neon есть таблица `app_meta` (видна в Neon Console → Tables) — миграции применены из CI.
-- [ ] Превью pull request открывается по адресу `pr-<номер>.q-card-5gh.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
+- [x] `https://q-card-5gh.pages.dev` (Playwright, мобильный viewport) показывает `API: ok, DB: ok (<sha7>)`, где `<sha7>` — первые 7 символов `git rev-parse origin/main`; в консоли браузера нет ошибок (CORS в том числе).
+- [x] `curl -s https://q-card-api.onrender.com/api/health` → `200`, `db: "ok"`, `version` равен SHA `main`.
+- [x] Последний запуск CI на `main` (`gh run list --branch main --limit 1`) — `success`, job `deploy` выполнил все шаги: миграции, deploy hook, ожидание версии, `pages deploy`. Ручных деплоев не было.
+- [x] В Neon есть таблица `app_meta` (видна в Neon Console → Tables) — миграции применены из CI.
+- [x] Превью pull request открывается по адресу `pr-<номер>.q-card-5gh.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
 - [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — зелёные; `npm audit` — `found 0 vulnerabilities`; `apps/api` на Vitest 5, без собственного Prettier и скрипта `format`, `@types/node` 26.
 
 ## От тебя
@@ -1643,3 +1643,6 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 2. Создать проект Neon, сервис Render и проект Cloudflare Pages по `docs/DEPLOY.md` (появится в Task 7).
 3. Ввести секреты в GitHub командами `gh secret set` из `docs/DEPLOY.md` — сам я токены и строки подключения не ввожу.
 4. Дать команду на перенос `dev` → `main` — это первая выкладка.
+
+
+**Итог закрытия (2026-12-12).** Шаг A: PR #3 → `dev` (`c3d5f9d`). Шаг B: PR #4 → `main` (`ae1a00e`), CI run 48977569516 — `verify` и `deploy` зелёные (миграции, hook, ожидание версии, Pages). Прод: `https://q-card-5gh.pages.dev` и превью `pr-3` показывают `API: ok, DB: ok (ae1a00e)` без ошибок в консоли; `/api/health` → `200 {"status":"ok","version":"ae1a00e…","db":"ok"}`; в Neon (Postgres 18.7) есть `public.app_meta` и `drizzle.__drizzle_migrations`.
