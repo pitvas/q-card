@@ -1591,7 +1591,7 @@ git push
 Run: `rm -rf node_modules && npm ci && npm run format:check && npm run lint && npm test && npm run build && npm audit`
 Expected: всё с кодом 0; `found 0 vulnerabilities`.
 
-- [ ] **Step 2: `/milestone-close M2`, часть без прода** — все пункты критерия, кроме продовых; `spec-guardian`, `security-reviewer` (итоговое состояние CORS и workflow), `ui-verifier` (локально). Отчёт пользователю: продовая часть ждёт переноса `dev` → `main`.
+- [x] **Step 2: `/milestone-close M2`, часть без прода** — все пункты критерия, кроме продовых; `spec-guardian`, `security-reviewer` (итоговое состояние CORS и workflow), `ui-verifier` (локально). Отчёт пользователю: продовая часть ждёт переноса `dev` → `main`.
 
 - [ ] **Step 3: Pull request `m2-prod-skeleton` → `dev`**
 
@@ -1635,7 +1635,7 @@ Expected: job `deploy` зелёный; `{"status":"ok","version":"<SHA main>","d
 - [ ] Последний запуск CI на `main` (`gh run list --branch main --limit 1`) — `success`, job `deploy` выполнил все шаги: миграции, deploy hook, ожидание версии, `pages deploy`. Ручных деплоев не было.
 - [ ] В Neon есть таблица `app_meta` (видна в Neon Console → Tables) — миграции применены из CI.
 - [ ] Превью pull request открывается по адресу `pr-<номер>.q-card-5gh.pages.dev` и после первого деплоя API показывает `API: ok, DB: ok` (CORS для превью работает).
-- [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — зелёные; `npm audit` — `found 0 vulnerabilities`; `apps/api` на Vitest 5, без собственного Prettier и скрипта `format`, `@types/node` 26.
+- [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build` — зелёные; `npm audit` — `found 0 vulnerabilities`; `apps/api` на Vitest 5, без собственного Prettier и скрипта `format`, `@types/node` 26.
 
 ## От тебя
 
