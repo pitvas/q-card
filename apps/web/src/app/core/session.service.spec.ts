@@ -3,7 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LOCAL_DB, openLocalDb, type LocalDb } from './local-db';
-import { SESSION_LOCK, SessionService, type SessionLock } from './session.service';
+import {
+  SESSION_LOCK,
+  SessionService,
+  WORKSPACE_CREATE_TIMEOUT,
+  type SessionLock,
+} from './session.service';
 
 const TOKEN = 'a'.repeat(43);
 const OTHER = 'b'.repeat(43);
@@ -189,5 +194,83 @@ describe('SessionService', () => {
     expect(new Set(tokens).size).toBe(1);
     expect(warn).toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(tokens[0]);
+  });
+
+  it('gives up on a hung creation and retries on the next call', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCAL_DB, useValue: db },
+        { provide: WORKSPACE_CREATE_TIMEOUT, useValue: 50 },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    session = TestBed.inject(SessionService);
+
+    const hung = session.token();
+    const request = await vi.waitFor(() => http.expectOne(CREATE), { timeout: 1000, interval: 1 });
+    const outcome = await Promise.race([
+      hung.then(
+        () => 'resolved',
+        (error: unknown) => (error instanceof Error ? error.name : 'rejected'),
+      ),
+      new Promise((resolve) => setTimeout(() => resolve('still pending'), 1000)),
+    ]);
+    expect(outcome).toBe('TimeoutError');
+    expect(request.cancelled).toBe(true);
+
+    const retry = session.token();
+    await answerCreate(TOKEN);
+    await expect(retry).resolves.toBe(TOKEN);
+  });
+
+  it('converges on the first stored token when two tabs create without a lock', async () => {
+    const passthrough: SessionLock = (fn) => fn();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCAL_DB, useValue: db },
+        { provide: SESSION_LOCK, useValue: passthrough },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    session = TestBed.inject(SessionService);
+    const tabB = createEnvironmentInjector(
+      [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCAL_DB, useValue: openLocalDb(dbName) },
+        { provide: SESSION_LOCK, useValue: passthrough },
+        SessionService,
+      ],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const httpB = tabB.get(HttpTestingController);
+    const sessionB = tabB.get(SessionService);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const a = session.token();
+    const b = sessionB.token();
+    // Без замка обе вкладки успевают отправить POST.
+    const [requestA, requestB] = await vi.waitFor(
+      () => [http.expectOne(CREATE), httpB.expectOne(CREATE)] as const,
+      { timeout: 1000 },
+    );
+    requestA.flush({ token: TOKEN });
+    await expect(a).resolves.toBe(TOKEN);
+    // Вторая вкладка: `add` падает с ConstraintError, берётся токен победителя.
+    requestB.flush({ token: OTHER });
+    await expect(b).resolves.toBe(TOKEN);
+    expect(warn).not.toHaveBeenCalled();
+    await expect(sessionB.token()).resolves.toBe(TOKEN);
+    expect(await db.session.get('current')).toEqual({ id: 'current', token: TOKEN });
+
+    httpB.verify();
+    tabB.get(LOCAL_DB).close();
+    tabB.destroy();
   });
 });

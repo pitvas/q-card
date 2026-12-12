@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { createWorkspaceResponseSchema } from '@q-card/shared';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { LOCAL_DB } from './local-db';
 
@@ -21,6 +21,19 @@ export const SESSION_LOCK = new InjectionToken<SessionLock>('SESSION_LOCK', {
 });
 
 /**
+ * Сколько ждать ответа на создание пространства. Запрос идёт под замком между вкладками:
+ * зависший POST без таймаута навсегда заблокировал бы `token()` во всех вкладках.
+ * Холодный старт Render Free — до минуты, поэтому с запасом.
+ */
+export const WORKSPACE_CREATE_TIMEOUT_MS = 90_000;
+
+/** Таймаут создания пространства; токен нужен, чтобы тесты не ждали 90 с. */
+export const WORKSPACE_CREATE_TIMEOUT = new InjectionToken<number>('WORKSPACE_CREATE_TIMEOUT', {
+  providedIn: 'root',
+  factory: () => WORKSPACE_CREATE_TIMEOUT_MS,
+});
+
+/**
  * Токен устройства: из IndexedDB или новое гостевое пространство при первом визите (DECISIONS §4).
  *
  * - Токен читается из Dexie при каждом вызове, без кэша в памяти: вкладки видят изменения
@@ -35,6 +48,7 @@ export class SessionService {
   private readonly db = inject(LOCAL_DB);
   private readonly http = inject(HttpClient);
   private readonly lock = inject(SESSION_LOCK);
+  private readonly createTimeout = inject(WORKSPACE_CREATE_TIMEOUT);
   private creating: Promise<string> | null = null;
   /** Токен созданного пространства, который не удалось записать в IndexedDB. */
   private unsaved: string | null = null;
@@ -66,7 +80,9 @@ export class SessionService {
     const saved = await this.db.session.get('current');
     if (saved) return saved.token;
     const body = await firstValueFrom(
-      this.http.post<unknown>(`${environment.apiBaseUrl}/api/workspaces`, null),
+      this.http
+        .post<unknown>(`${environment.apiBaseUrl}/api/workspaces`, null)
+        .pipe(timeout(this.createTimeout)),
     );
     const { token } = createWorkspaceResponseSchema.parse(body);
     try {
