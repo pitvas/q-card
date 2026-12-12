@@ -21,6 +21,14 @@ describe('HTTP setup (e2e)', () => {
     expect(response.headers['access-control-allow-origin']).toBe(TEST_WEB_ORIGIN);
   });
 
+  it('exposes Retry-After to the web origin', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/health')
+      .set('Origin', TEST_WEB_ORIGIN)
+      .expect(200);
+    expect(response.headers['access-control-expose-headers']).toContain('Retry-After');
+  });
+
   it('allows CORS preflight from a preview origin with the Authorization header', async () => {
     const preview = 'https://3f2a9c1b.q-card.pages.dev';
     const response = await request(app.getHttpServer())
@@ -40,7 +48,12 @@ describe('HTTP setup (e2e)', () => {
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('trusts exactly one proxy hop (Render)', () => {
-    expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(1);
+  it('trusts exactly three proxy hops (Render load balancer and Cloudflare)', () => {
+    expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(3);
+  });
+
+  it('no longer exposes the temporary trust proxy probe', async () => {
+    // Несуществующий маршрут отвечает 404 обработчиком «not found» адаптера: guard к нему не привязаны.
+    await request(app.getHttpServer()).get('/api/debug/ip').expect(404);
   });
 });

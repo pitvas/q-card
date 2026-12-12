@@ -26,6 +26,7 @@
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/throttler": "^6.8.0",
     "@q-card/shared": "*",
     "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",

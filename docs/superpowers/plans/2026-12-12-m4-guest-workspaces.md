@@ -17,7 +17,7 @@
 - Факты проверены 2026-12-12 агентом `docs-researcher` пробными прогонами:
   - `@nestjs/throttler@6.8.0` поддерживает Nest 12 (peer `^12.0.0`), пакет CJS — именованные импорты из ESM работают. `ttl` — миллисекунды. Именованные throttler'ы применяются ко всем маршрутам; `skipIf(context)` и `getTracker(req, context)` задаются на каждый throttler; `getTracker` throttler'а важнее метода guard. На 429 guard ставит `Retry-After<суффикс>`, где суффикс — `-<имя>` для любого имени, кроме `default`; поэтому `AppThrottlerGuard` сам ставит обычный `Retry-After` (DECISIONS §8: «Ответ 429 + Retry-After»). `ThrottlerLimitDetail.timeToBlockExpire` — секунды. Хранилище по умолчанию — in-memory (Render Free — один инстанс; перезапуск сбрасывает счётчики, это принято).
   - Несколько `APP_GUARD` в одном модуле выполняются в порядке объявления. `UnauthorizedException({ code, message })` отдаёт ровно этот объект телом ответа, статус 401.
-  - Express 5 с `trust proxy = 1` берёт `req.ip` из самой правой записи `X-Forwarded-For`. Перед Render стоит Cloudflare, число хопов не задокументировано — его выясняет Task 1.
+  - Express 5 с `trust proxy = N` доверяет N ближайшим узлам и берёт `req.ip` из N-й записи `X-Forwarded-For` справа (если записей меньше — самую дальнюю). Task 1 выяснил на проде: N = 3 (клиент → Cloudflare → балансировщик Render, DECISIONS §8).
   - Drizzle rc.6: `uuid().primaryKey().defaultRandom()` → `gen_random_uuid()` (работает в PGlite 0.6.3 без расширений); `timestamp(name, { withTimezone: true })`; `.references(() => t.id, { onDelete: 'cascade' })`; третий аргумент `pgTable` — функция, возвращающая объект с индексами.
   - Dexie 4.4.7 (Apache-2.0, ESM, тип `EntityTable`); `fake-indexeddb` 6.2.9 (Apache-2.0, `import 'fake-indexeddb/auto'`); в `@angular/build:unit-test` опция `setupFiles` (массив путей).
 - Решения: DECISIONS §4 (токен 256 бит в `Authorization: Bearer`, в базе SHA-256-хэш, cookie нет), §7 (`workspaces`, `devices`, `touched_at`; удаление пространства каскадом по `workspace_id`), §8 («Лимиты и защита»: 120 запросов/мин на устройство, потолок 300/мин с IP на все запросы, создание гостя 10/час с IP, 429 + `Retry-After`, `trust proxy`; ответ `401 { code, message }` с кодами `missing_token`/`workspace_not_found`, публичные маршруты `GET /api/health` и `POST /api/workspaces`, `GET /api/workspaces/current` → `{ id, createdAt }`; «Автоудаление»: `last_active_at` не чаще раза в час на устройство; проверка `trust proxy` временным эндпоинтом), §9 (Playwright 2–3 сценария — новый сценарий не добавляем, расширяем существующий).
@@ -71,7 +71,7 @@ q-card/
 - Create: `apps/api/src/debug/debug-ip.controller.ts`, `apps/api/test/debug-ip.e2e-spec.ts`
 - Modify: `apps/api/src/app.module.ts`
 
-- [ ] **Step 1: Ветка**
+- [x] **Step 1: Ветка**
 
 ```bash
 git fetch origin && git switch m4-guest-workspaces && git pull --ff-only
@@ -79,7 +79,7 @@ git log --oneline origin/dev..HEAD   # только docs-коммиты план
 git switch -c chore/ip-probe
 ```
 
-- [ ] **Step 2: Тест** — `apps/api/test/debug-ip.e2e-spec.ts`:
+- [x] **Step 2: Тест** — `apps/api/test/debug-ip.e2e-spec.ts`:
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -112,12 +112,12 @@ describe('GET /api/debug/ip (e2e, temporary)', () => {
 });
 ```
 
-- [ ] **Step 3: Запустить — падает**
+- [x] **Step 3: Запустить — падает**
 
 Run: `npm run build -w @q-card/shared && npm run test:e2e -w api`
 Expected: FAIL — `expected 404 to be 200` (маршрута нет).
 
-- [ ] **Step 4: Реализация** — `apps/api/src/debug/debug-ip.controller.ts`:
+- [x] **Step 4: Реализация** — `apps/api/src/debug/debug-ip.controller.ts`:
 
 ```ts
 import { Controller, Get, Req } from '@nestjs/common';
@@ -151,12 +151,12 @@ function header(request: Request, name: string): string | null {
 
 В `apps/api/src/app.module.ts`: `import { DebugIpController } from './debug/debug-ip.controller.js';` и `controllers: [HealthController, DebugIpController],`.
 
-- [ ] **Step 5: Запустить — проходит**
+- [x] **Step 5: Запустить — проходит**
 
 Run: `npm run test:e2e -w api`
 Expected: все e2e API проходят (7 прежних + 1).
 
-- [ ] **Step 6: Checkpoint и pull request в `dev`**
+- [x] **Step 6: Checkpoint и pull request в `dev`**
 
 ```bash
 npm run format:check && npm run lint && npm test && npm run build
@@ -169,9 +169,9 @@ gh pr checks --watch && gh pr merge --merge --delete-branch
 
 Перед слиянием — `security-reviewer` на эндпоинт (отдаёт только адрес и заголовки самого запроса, без логов и хранения).
 
-- [ ] **Step 7: Выкатка — команда пользователя.** Координатор просит пользователя перенести `dev` → `main` (PR `release: trust proxy probe`). После его команды: PR, `gh pr checks --watch`, слияние, ожидание job `deploy`, проверка `curl -s https://q-card-api.onrender.com/api/health` → `version` = SHA слияния.
+- [x] **Step 7: Выкатка — команда пользователя.** Координатор просит пользователя перенести `dev` → `main` (PR `release: trust proxy probe`). После его команды: PR, `gh pr checks --watch`, слияние, ожидание job `deploy`, проверка `curl -s https://q-card-api.onrender.com/api/health` → `version` = SHA слияния.
 
-- [ ] **Step 8: Проверка на проде** (координатор, не исполнитель):
+- [x] **Step 8: Проверка на проде** (координатор, не исполнитель):
 
 ```bash
 curl -4 -s https://q-card-5gh.pages.dev/cdn-cgi/trace | grep '^ip='
@@ -189,7 +189,7 @@ curl -4 -s -H 'X-Forwarded-For: 198.51.100.7' https://q-card-api.onrender.com/ap
 
 **Ветка:** `m4-guest-workspaces`.
 
-- [ ] **Step 1: Влить `dev`**
+- [x] **Step 1: Влить `dev`**
 
 ```bash
 git switch m4-guest-workspaces && git pull --ff-only origin m4-guest-workspaces
@@ -199,7 +199,7 @@ git push
 ```
 Expected: merge без конфликтов; e2e API проходят (включая `debug-ip`).
 
-- [ ] **Step 2: Результат проверки.** Если Task 1 Step 8 подтвердил `trust proxy = 1` — шаг пустой, отметить «подтверждено: <дата>, ответы в отчёте Task 1». Иначе — правка из Task 1 Step 8 (`configure-app.ts`, `test/http.e2e-spec.ts`, `test/debug-ip.e2e-spec.ts`, DECISIONS через `/decision`; Task 6 тогда пишет `throttling.e2e-spec.ts` под N хопов), проверки и коммит `fix(api): trust <N> proxy hops on Render`.
+- [x] **Step 2: Результат проверки.** Если Task 1 Step 8 подтвердил `trust proxy = 1` — шаг пустой, отметить «подтверждено: <дата>, ответы в отчёте Task 1». Иначе — правка из Task 1 Step 8 (`configure-app.ts`, `test/http.e2e-spec.ts`, `test/debug-ip.e2e-spec.ts`, DECISIONS через `/decision`; Task 6 тогда пишет `throttling.e2e-spec.ts` под N хопов), проверки и коммит `fix(api): trust <N> proxy hops on Render`.
 
 ---
 
@@ -209,7 +209,7 @@ Expected: merge без конфликтов; e2e API проходят (вклю�
 - Create: `packages/shared/src/workspace.ts`, `packages/shared/src/workspace.spec.ts`
 - Modify: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Тест** — `packages/shared/src/workspace.spec.ts`:
+- [x] **Step 1: Тест** — `packages/shared/src/workspace.spec.ts`:
 
 ```ts
 import {
@@ -253,12 +253,12 @@ describe('workspace contracts', () => {
 });
 ```
 
-- [ ] **Step 2: Запустить — падает**
+- [x] **Step 2: Запустить — падает**
 
 Run: `npm test -w @q-card/shared`
 Expected: FAIL — `Cannot find module './workspace.js'`.
 
-- [ ] **Step 3: Реализация** — `packages/shared/src/workspace.ts`:
+- [x] **Step 3: Реализация** — `packages/shared/src/workspace.ts`:
 
 ```ts
 import * as z from 'zod';
@@ -307,12 +307,12 @@ export {
 } from './workspace.js';
 ```
 
-- [ ] **Step 4: Запустить — проходит**
+- [x] **Step 4: Запустить — проходит**
 
 Run: `npm test -w @q-card/shared && npm run build -w @q-card/shared`
 Expected: тесты shared проходят (4 + 4), сборка без ошибок.
 
-- [ ] **Step 5: Checkpoint**
+- [x] **Step 5: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w @q-card/shared && npm test -w @q-card/shared
@@ -329,7 +329,7 @@ git push
 - Modify: `apps/api/src/db/schema.ts`
 - Create: `apps/api/drizzle/<timestamp>_guest_workspaces/{migration.sql,snapshot.json}` (генерируется), `apps/api/src/auth/device-token.ts`, `apps/api/src/auth/device-token.spec.ts`
 
-- [ ] **Step 1: Тест токена** — `apps/api/src/auth/device-token.spec.ts`:
+- [x] **Step 1: Тест токена** — `apps/api/src/auth/device-token.spec.ts`:
 
 ```ts
 import { DEVICE_TOKEN_PATTERN } from '@q-card/shared';
@@ -368,12 +368,12 @@ describe('device token', () => {
 });
 ```
 
-- [ ] **Step 2: Запустить — падает**
+- [x] **Step 2: Запустить — падает**
 
 Run: `npm test -w api`
 Expected: FAIL — `Cannot find module './device-token.js'`.
 
-- [ ] **Step 3: Реализация** — `apps/api/src/auth/device-token.ts`:
+- [x] **Step 3: Реализация** — `apps/api/src/auth/device-token.ts`:
 
 ```ts
 import { createHash, randomBytes } from 'node:crypto';
@@ -401,9 +401,9 @@ export function parseBearer(header: string | undefined): string | null {
 }
 ```
 
-- [ ] **Step 4: Запустить — проходит** (`npm test -w api`).
+- [x] **Step 4: Запустить — проходит** (`npm test -w api`).
 
-- [ ] **Step 5: Схема** — `apps/api/src/db/schema.ts` целиком:
+- [x] **Step 5: Схема** — `apps/api/src/db/schema.ts` целиком:
 
 ```ts
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
@@ -446,7 +446,7 @@ export const devices = pgTable(
 
 Если тип третьего аргумента в rc.6 требует массив (`tsc` ругается) — вернуть `[index('devices_workspace_id_idx').on(table.workspaceId)]` и сообщить.
 
-- [ ] **Step 6: Миграция**
+- [x] **Step 6: Миграция**
 
 ```bash
 npm run db:generate -w api -- --name guest_workspaces
@@ -455,12 +455,12 @@ cat apps/api/drizzle/*_guest_workspaces/migration.sql
 ```
 Expected: новая папка `<timestamp>_guest_workspaces` рядом с `20261211195015_init`; в SQL — `CREATE TABLE "workspaces"` (`gen_random_uuid()`, `timestamp with time zone`, `DEFAULT now()`), `CREATE TABLE "devices"` с `UNIQUE("token_hash")`, внешний ключ `ON DELETE cascade` и `CREATE INDEX "devices_workspace_id_idx"`. Ничего, кроме этих двух таблиц, индекса и ключа. Файлы миграции после коммита не меняются (CLAUDE.md).
 
-- [ ] **Step 7: Миграция применяется на PGlite**
+- [x] **Step 7: Миграция применяется на PGlite**
 
 Run: `npm test -w api && npm run test:e2e -w api`
 Expected: все проходят (тесты поднимают PGlite в памяти и применяют обе миграции).
 
-- [ ] **Step 8: Checkpoint**
+- [x] **Step 8: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w api && npm test -w api && npm run test:e2e -w api && npm run build -w api
@@ -477,7 +477,7 @@ git push
 - Create: `apps/api/src/auth/public.decorator.ts`, `apps/api/src/auth/current-auth.decorator.ts`, `apps/api/src/auth/device-auth.guard.ts`, `apps/api/src/workspaces/workspaces.service.ts`, `apps/api/src/workspaces/workspaces.controller.ts`, `apps/api/src/workspaces/workspaces.module.ts`, `apps/api/test/workspaces.e2e-spec.ts`
 - Modify: `apps/api/src/app.module.ts`, `apps/api/src/health/health.controller.ts`, `apps/api/src/debug/debug-ip.controller.ts`
 
-- [ ] **Step 1: Тесты** — `apps/api/test/workspaces.e2e-spec.ts`:
+- [x] **Step 1: Тесты** — `apps/api/test/workspaces.e2e-spec.ts`:
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -595,12 +595,12 @@ describe('Workspaces and device auth (e2e)', () => {
 });
 ```
 
-- [ ] **Step 2: Запустить — падает**
+- [x] **Step 2: Запустить — падает**
 
 Run: `npm run test:e2e -w api`
 Expected: FAIL — `POST /api/workspaces` отвечает 404.
 
-- [ ] **Step 3: Декораторы**
+- [x] **Step 3: Декораторы**
 
 `apps/api/src/auth/public.decorator.ts`:
 
@@ -636,7 +636,7 @@ export const CurrentAuth = createParamDecorator((_: unknown, context: ExecutionC
 });
 ```
 
-- [ ] **Step 4: Сервис** — `apps/api/src/workspaces/workspaces.service.ts`:
+- [x] **Step 4: Сервис** — `apps/api/src/workspaces/workspaces.service.ts`:
 
 ```ts
 import { Inject, Injectable } from '@nestjs/common';
@@ -710,7 +710,7 @@ export class WorkspacesService {
 
 Если `values({})` в rc.6 не компилируется или не вставляет строку со значениями по умолчанию — заменить на `values({ lastActiveAt: new Date() })` и сообщить.
 
-- [ ] **Step 5: Guard** — `apps/api/src/auth/device-auth.guard.ts`:
+- [x] **Step 5: Guard** — `apps/api/src/auth/device-auth.guard.ts`:
 
 ```ts
 import {
@@ -763,7 +763,7 @@ export class DeviceAuthGuard implements CanActivate {
 }
 ```
 
-- [ ] **Step 6: Контроллер и модуль**
+- [x] **Step 6: Контроллер и модуль**
 
 `apps/api/src/workspaces/workspaces.controller.ts`:
 
@@ -832,12 +832,12 @@ export class AppModule {}
 
 `@Public()` — на класс `HealthController` и на класс `DebugIpController` (импорт `../auth/public.decorator.js`).
 
-- [ ] **Step 7: Запустить — проходит**
+- [x] **Step 7: Запустить — проходит**
 
 Run: `npm run build -w @q-card/shared && npm test -w api && npm run test:e2e -w api`
 Expected: все проходят, включая 10 новых в `workspaces.e2e-spec.ts`; прежние health/http/debug-ip без изменений.
 
-- [ ] **Step 8: Checkpoint**
+- [x] **Step 8: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w api && npm test -w api && npm run test:e2e -w api && npm run build -w api
@@ -854,9 +854,75 @@ git push
 
 **Files:**
 - Modify: `apps/api/package.json` (через npm), `package-lock.json`, `apps/api/src/app.module.ts`, `apps/api/src/workspaces/workspaces.controller.ts`
-- Create: `apps/api/src/http/throttling.ts`, `apps/api/test/throttling.e2e-spec.ts`
+- Create: `apps/api/src/http/client-key.ts`, `apps/api/src/http/client-key.spec.ts`, `apps/api/src/http/throttling.ts`, `apps/api/test/throttling.e2e-spec.ts`
 
-- [ ] **Step 1: Пакет**
+- [x] **Step 0: Ключ лимита по адресу (TDD).** DECISIONS §8: IPv4 — полный адрес, IPv6 — подсеть /64 (у обычного IPv6-клиента целая /64, полный адрес обходил бы лимит). `apps/api/src/http/client-key.spec.ts`:
+
+```ts
+import { clientKey } from './client-key.js';
+
+describe('clientKey', () => {
+  it('keeps IPv4 addresses whole, including IPv4-mapped IPv6', () => {
+    expect(clientKey('203.0.113.7')).toBe('ip:203.0.113.7');
+    expect(clientKey('::ffff:203.0.113.7')).toBe('ip:203.0.113.7');
+    expect(clientKey('203.0.113.8')).not.toBe(clientKey('203.0.113.7'));
+  });
+
+  it('groups IPv6 addresses by their /64 prefix', () => {
+    const key = clientKey('2001:db8:1:2:aaaa::1');
+    expect(key).toBe('ip6:2001:db8:1:2::/64');
+    expect(clientKey('2001:db8:1:2:bbbb:cccc:dddd:eeee')).toBe(key);
+    expect(clientKey('2001:0DB8:0001:0002::1')).toBe(key);
+    expect(clientKey('2001:db8:1:3::1')).not.toBe(key);
+  });
+
+  it('expands :: and drops the zone id', () => {
+    expect(clientKey('2001:db8::1')).toBe('ip6:2001:db8:0:0::/64');
+    expect(clientKey('::1')).toBe('ip6:0:0:0:0::/64');
+    expect(clientKey('fe80::1%eth0')).toBe('ip6:fe80:0:0:0::/64');
+    expect(clientKey('64:ff9b::192.0.2.1')).toBe('ip6:64:ff9b:0:0::/64');
+  });
+
+  it('has a key for a missing address', () => {
+    expect(clientKey(undefined)).toBe('ip:unknown');
+  });
+});
+```
+
+Run: `npm test -w api` → FAIL (`Cannot find module './client-key.js'`). Реализация — `apps/api/src/http/client-key.ts`:
+
+```ts
+import { isIPv6 } from 'node:net';
+
+const MAPPED_IPV4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+
+/**
+ * Ключ лимитов по адресу клиента (DECISIONS §8): IPv4 — полный адрес, IPv6 — подсеть /64.
+ * Провайдер выдаёт IPv6-клиенту целую /64, поэтому счётчик на полный адрес обходится сменой адреса.
+ */
+export function clientKey(ip: string | undefined): string {
+  if (!ip) return 'ip:unknown';
+  const mapped = MAPPED_IPV4.exec(ip);
+  if (mapped) return `ip:${mapped[1]}`;
+  if (!isIPv6(ip.split('%')[0])) return `ip:${ip}`;
+  return `ip6:${hextets(ip).slice(0, 4).join(':')}::/64`;
+}
+
+/** Восемь групп IPv6 без ведущих нулей; встроенный IPv4 в конце считается за две группы. */
+function hextets(ip: string): string[] {
+  const [head, tail] = ip.split('%')[0].toLowerCase().split('::') as [string, string | undefined];
+  const groups = (part: string | undefined) =>
+    part ? part.split(':').flatMap((g) => (g.includes('.') ? ['0', '0'] : [g])) : [];
+  const left = groups(head);
+  const right = groups(tail);
+  const zeros = tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill('0');
+  return [...left, ...zeros, ...right].map((g) => parseInt(g, 16).toString(16));
+}
+```
+
+Run: `npm test -w api` → PASS.
+
+- [x] **Step 1: Пакет**
 
 ```bash
 npm install -w api @nestjs/throttler@6.8.0
@@ -864,7 +930,7 @@ npm ls @nestjs/throttler -w api
 ```
 Expected: `@nestjs/throttler@6.8.0`, без `UNMET PEER`.
 
-- [ ] **Step 2: Тесты** — `apps/api/test/throttling.e2e-spec.ts`. Адрес клиента задаётся заголовком `X-Forwarded-For`: при `trust proxy = 1` и запросе с 127.0.0.1 `req.ip` — последняя запись.
+- [x] **Step 2: Тесты** — `apps/api/test/throttling.e2e-spec.ts`. Адрес клиента задаётся заголовком `X-Forwarded-For` из одной записи: при `trust proxy = 3` (DECISIONS §8) все узлы цепочки доверены, и `req.ip` — самая дальняя, то есть эта запись.
 
 ```ts
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -897,6 +963,12 @@ describe('Rate limits (e2e)', () => {
     expectRetryAfter(blocked);
     expect(Number(blocked.headers['retry-after'])).toBeLessThanOrEqual(3600);
     await createFrom('203.0.113.2').expect(201);
+  });
+
+  it('counts an IPv6 client by its /64 subnet', async () => {
+    for (let i = 1; i <= 10; i++) await createFrom(`2001:db8:1:2::${i}`).expect(201);
+    expectRetryAfter(await createFrom('2001:db8:1:2:ffff::99'));
+    await createFrom('2001:db8:1:3::1').expect(201);
   });
 
   it('does not let a bearer header bypass the guest limit', async () => {
@@ -955,12 +1027,12 @@ describe('Rate limits (e2e)', () => {
 });
 ```
 
-- [ ] **Step 3: Запустить — падает**
+- [x] **Step 3: Запустить — падает**
 
 Run: `npm run test:e2e -w api`
 Expected: FAIL — 11-й `POST /api/workspaces` отвечает 201 вместо 429.
 
-- [ ] **Step 4: Реализация** — `apps/api/src/http/throttling.ts`:
+- [x] **Step 4: Реализация** — `apps/api/src/http/throttling.ts`:
 
 ```ts
 import { Injectable, SetMetadata, type ExecutionContext } from '@nestjs/common';
@@ -972,6 +1044,7 @@ import {
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { hashDeviceToken, parseBearer } from '../auth/device-token.js';
+import { clientKey } from './client-key.js';
 
 const GUEST_CREATION = 'q-card:guestCreation';
 
@@ -981,7 +1054,7 @@ export const GuestCreationLimit = () => SetMetadata(GUEST_CREATION, true);
 const asRequest = (request: Record<string, unknown>) => request as unknown as Request;
 const bearerOf = (request: Record<string, unknown>) =>
   parseBearer(asRequest(request).headers.authorization);
-const byIp = (request: Record<string, unknown>) => `ip:${asRequest(request).ip}`;
+const byIp = (request: Record<string, unknown>) => clientKey(asRequest(request).ip);
 
 /** Лимиты публичного демо (DECISIONS §8). Хранилище in-memory: один инстанс Render. */
 export const THROTTLERS: ThrottlerOptions[] = [
@@ -1039,16 +1112,16 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 
 `workspaces.controller.ts`: `@GuestCreationLimit()` на `create()` (импорт `../http/throttling.js`); комментарий метода — «… Лимит: 10 в час с IP (DECISIONS §8).»
 
-- [ ] **Step 5: Запустить — проходит**
+- [x] **Step 5: Запустить — проходит**
 
 Run: `npm run test:e2e -w api`
 Expected: все e2e проходят. Тест `workspaces.e2e-spec.ts` не упирается в лимит гостей: каждый тест создаёт новое приложение с пустым хранилищем, и ни один не создаёт больше 10 пространств.
 
-- [ ] **Step 6: Checkpoint**
+- [x] **Step 6: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w api && npm test -w api && npm run test:e2e -w api && npm run build -w api
-git add apps/api/package.json package-lock.json apps/api/src/http/throttling.ts apps/api/src/app.module.ts apps/api/src/workspaces/workspaces.controller.ts apps/api/test/throttling.e2e-spec.ts
+git add apps/api/package.json package-lock.json apps/api/src/http/client-key.ts apps/api/src/http/client-key.spec.ts apps/api/src/http/throttling.ts apps/api/src/app.module.ts apps/api/src/workspaces/workspaces.controller.ts apps/api/test/throttling.e2e-spec.ts
 git commit -m "feat(api): rate limit devices, IPs and guest creation"
 git push
 ```
@@ -1063,7 +1136,7 @@ git push
 - Modify: `apps/web/package.json` (через npm), `package-lock.json`, `apps/web/angular.json`
 - Create: `apps/web/src/test-setup.ts`, `apps/web/src/app/core/local-db.ts`, `apps/web/src/app/core/session.service.ts`, `apps/web/src/app/core/session.service.spec.ts`
 
-- [ ] **Step 1: Пакеты и IndexedDB в тестах**
+- [x] **Step 1: Пакеты и IndexedDB в тестах**
 
 ```bash
 npm install -w web dexie@4.4.7
@@ -1079,7 +1152,7 @@ import 'fake-indexeddb/auto';
 
 `apps/web/angular.json` → `projects.web.architect.test`: добавить `"options": { "setupFiles": ["src/test-setup.ts"] }`. Проверить, что `tsconfig.spec.json` включает файл (`src/**/*.ts`); если нет — добавить в `include`.
 
-- [ ] **Step 2: Тесты** — `apps/web/src/app/core/session.service.spec.ts`:
+- [x] **Step 2: Тесты** — `apps/web/src/app/core/session.service.spec.ts`:
 
 ```ts
 import { provideHttpClient } from '@angular/common/http';
@@ -1163,12 +1236,12 @@ describe('SessionService', () => {
 });
 ```
 
-- [ ] **Step 3: Запустить — падает**
+- [x] **Step 3: Запустить — падает**
 
 Run: `npm test -w web`
 Expected: FAIL — `Cannot find module './local-db'`.
 
-- [ ] **Step 4: Реализация**
+- [x] **Step 4: Реализация**
 
 `apps/web/src/app/core/local-db.ts`:
 
@@ -1253,12 +1326,12 @@ export class SessionService {
 }
 ```
 
-- [ ] **Step 5: Запустить — проходит**
+- [x] **Step 5: Запустить — проходит**
 
 Run: `npm run build -w @q-card/shared && npm test -w web`
 Expected: все тесты web проходят (45 + 6).
 
-- [ ] **Step 6: Checkpoint**
+- [x] **Step 6: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w web && npm test -w web && npm run build -w web
@@ -1277,7 +1350,7 @@ git push
 - Create: `apps/web/src/app/core/auth.interceptor.ts`, `apps/web/src/app/core/auth.interceptor.spec.ts`
 - Modify: `apps/web/src/app/app.config.ts`
 
-- [ ] **Step 1: Тесты** — `apps/web/src/app/core/auth.interceptor.spec.ts`:
+- [x] **Step 1: Тесты** — `apps/web/src/app/core/auth.interceptor.spec.ts`:
 
 ```ts
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -1390,9 +1463,9 @@ describe('authInterceptor', () => {
 });
 ```
 
-- [ ] **Step 2: Запустить — падает** (`Cannot find module './auth.interceptor'`).
+- [x] **Step 2: Запустить — падает** (`Cannot find module './auth.interceptor'`).
 
-- [ ] **Step 3: Реализация** — `apps/web/src/app/core/auth.interceptor.ts`:
+- [x] **Step 3: Реализация** — `apps/web/src/app/core/auth.interceptor.ts`:
 
 ```ts
 import {
@@ -1461,12 +1534,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }),
 ```
 
-- [ ] **Step 4: Запустить — проходит**
+- [x] **Step 4: Запустить — проходит**
 
 Run: `npm test -w web && npm run build -w web`
 Expected: все тесты web проходят (+9), сборка без предупреждений бюджета. Тесты оболочки (`shell.spec`, `settings-page.spec`, `app.spec`) не трогают интерсептор — если какой-то начнёт видеть лишний `POST /api/workspaces`, значит он поднимает `appConfig`; сообщить, не ослабляя `http.verify()`.
 
-- [ ] **Step 5: Checkpoint**
+- [x] **Step 5: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint -w web && npm test -w web && npm run build -w web
@@ -1484,7 +1557,7 @@ git push
 
 Новый сценарий не добавляется (DECISIONS §9: 2–3 сценария) — расширяется первый.
 
-- [ ] **Step 1: Помощник** — в `apps/web/e2e/shell.e2e.ts` после `bodyBackground`:
+- [x] **Step 1: Помощник** — в `apps/web/e2e/shell.e2e.ts` после `bodyBackground`:
 
 ```ts
 const API = 'http://localhost:3100';
@@ -1518,7 +1591,7 @@ function readDeviceToken(page: Page): Promise<string | null> {
 }
 ```
 
-- [ ] **Step 2: Проверки в сценарии 1** — в тесте `English browser: decks screen, API status, accessibility` получить фикстуру `request` (`async ({ page, request }) =>`) и в конец добавить:
+- [x] **Step 2: Проверки в сценарии 1** — в тесте `English browser: decks screen, API status, accessibility` получить фикстуру `request` (`async ({ page, request }) =>`) и в конец добавить:
 
 ```ts
   // Новый браузер получает своё пространство (M4); токен переживает перезагрузку.
@@ -1541,12 +1614,12 @@ function readDeviceToken(page: Page): Promise<string | null> {
 
 Если `readDeviceToken` срабатывает раньше, чем Dexie создал базу, и создаёт пустую базу версии 1 — Dexie её обновит (версия Dexie 1 = IndexedDB 10), `expect.poll` дождётся токена. Если нет — сообщить, не добавлять `waitForTimeout`.
 
-- [ ] **Step 3: Запустить**
+- [x] **Step 3: Запустить**
 
 Run: `npm run e2e`
 Expected: `3 passed`. Консоль без ошибок (проверка в `afterEach`).
 
-- [ ] **Step 4: Checkpoint**
+- [x] **Step 4: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint && npm test && npm run build && npm run e2e
@@ -1563,7 +1636,7 @@ git push
 - Delete: `apps/api/src/debug/debug-ip.controller.ts`, `apps/api/test/debug-ip.e2e-spec.ts`
 - Modify: `apps/api/src/app.module.ts`, `apps/api/test/http.e2e-spec.ts`, `README.md`
 
-- [ ] **Step 1: Тест отсутствия** — в `apps/api/test/http.e2e-spec.ts` добавить:
+- [x] **Step 1: Тест отсутствия** — в `apps/api/test/http.e2e-spec.ts` добавить:
 
 ```ts
   it('no longer exposes the temporary trust proxy probe', async () => {
@@ -1574,14 +1647,14 @@ git push
 
 Тест сначала запустить до удаления — должен упасть (`expected 404, got 200`), после Step 2 — пройти. Если после удаления ответ не 404 — сообщить, не подгонять ожидание.
 
-- [ ] **Step 2: Удаление**
+- [x] **Step 2: Удаление**
 
 ```bash
 git rm -q apps/api/src/debug/debug-ip.controller.ts apps/api/test/debug-ip.e2e-spec.ts
 ```
 В `app.module.ts` убрать импорт и `DebugIpController` из `controllers`.
 
-- [ ] **Step 3: README** — в раздел про API (или после «Скрипты», если раздела нет) добавить:
+- [x] **Step 3: README** — в раздел про API (или после «Скрипты», если раздела нет) добавить:
 
 ```markdown
 ### API
@@ -1597,7 +1670,7 @@ git rm -q apps/api/src/debug/debug-ip.controller.ts apps/api/test/debug-ip.e2e-s
 при превышении — `429` и `Retry-After`.
 ```
 
-- [ ] **Step 4: Checkpoint**
+- [x] **Step 4: Checkpoint**
 
 ```bash
 npm run format:check && npm run lint && npm test && npm run build && npm run e2e
@@ -1613,14 +1686,14 @@ git push
 
 ### Task 11: Закрытие этапа
 
-- [ ] **Step 1: Полная проверка с чистой установки**
+- [x] **Step 1: Полная проверка с чистой установки**
 
 ```bash
 npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e && npm audit
 ```
 Expected: всё с кодом 0; `npm audit` — `found 0 vulnerabilities`.
 
-- [ ] **Step 2: `/milestone-close M4`** — критерий ниже; `spec-guardian`; `security-reviewer` на итог (guard, лимиты, токен, хранение на клиенте); `sync-reviewer` (Dexie-схема, токены устройств).
+- [x] **Step 2: `/milestone-close M4`** — критерий ниже; `spec-guardian`; `security-reviewer` на итог (guard, лимиты, токен, хранение на клиенте); `sync-reviewer` (Dexie-схема, токены устройств).
 
 - [ ] **Step 3: Pull request `m4-guest-workspaces` → `dev`** — `gh pr checks --watch` (`verify`, `e2e`, `preview`), затем `gh pr merge --merge --delete-branch`.
 
@@ -1645,11 +1718,20 @@ curl -s -X POST https://q-card-api.onrender.com/api/workspaces                  
 
 Из `docs/ROADMAP.md`: «новый браузер получает пространство; запросы без/с чужим токеном → 401; e2e-тесты guard и лимитов зелёные».
 
-- [ ] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
-- [ ] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
-- [ ] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
+- [x] Новый браузер получает пространство: Playwright, сценарий 1 — токен появляется в IndexedDB, `GET /api/workspaces/current` с ним → 200, после перезагрузки токен тот же (`npm run e2e`, job `e2e` на PR).
+- [x] Запросы без токена и с чужим (неизвестным) токеном → 401 с кодами `missing_token` и `workspace_not_found`: `test/workspaces.e2e-spec.ts` и Playwright-сценарий 1.
+- [x] e2e-тесты guard и лимитов зелёные: `npm test` (включает `test:e2e` API: `workspaces`, `throttling`) локально и job `verify` на PR — 10 гостей/час с IP, 120 запросов/мин на устройство, потолок 300/мин с IP (в том числе против случайных токенов), `429` + `Retry-After`.
 - [ ] `trust proxy` проверен на настоящем Render до лимитов (Task 1 Step 8, ответы в отчёте), временный эндпоинт удалён из кода (Task 10) и с прода — `GET /api/debug/ip` → 404 (Task 11 Step 5, второй шаг закрытия).
-- [ ] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
+- [x] `npm ci && npm run format:check && npm run lint && npm test && npm run build && npm run e2e` — зелёные; `npm audit` — `found 0 vulnerabilities`.
+
+## Отступления при исполнении
+
+- `trust proxy = 3`, а не 1: проверка на проде показала цепочку «клиент → Cloudflare → балансировщик Render» (DECISIONS §8, журнал).
+- Ключ лимитов по адресу — `normalizeIp(ip, 64)` из `@nestjs/throttler` вместо своей `hextets()` из Task 6 Step 0: та хуже разбирала IPv4-mapped адреса (ревью безопасности). Решение §8 (IPv6 по /64) то же.
+- Счётчики лимитов общие для всех маршрутов (`generateKey` без имени обработчика), 429 без `X-RateLimit-*` и `Retry-After-<имя>`, `Retry-After` открыт через CORS `exposedHeaders`.
+- `@Public()` — только на методах; `test/public-routes.e2e-spec.ts` фиксирует список публичных маршрутов.
+- `SessionService` после ревью синхронизации: токен читается из Dexie при каждом вызове, создание пространства — под межвкладочным замком (Web Locks) с `add` вместо `put`, таймаут создания 90 с, при отказе записи в IndexedDB токен живёт в памяти вкладки без повторного создания.
+- Бюджет начального бандла поднят до 600 kB (DECISIONS §9).
 
 ## От тебя
 
