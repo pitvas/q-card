@@ -27,6 +27,36 @@ function bodyBackground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 }
 
+const API = 'http://localhost:3100';
+
+/** Токен устройства из IndexedDB страницы (база `q-card`, таблица `session`, запись `current`). */
+function readDeviceToken(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () =>
+      new Promise<string | null>((resolve) => {
+        const open = indexedDB.open('q-card');
+        open.onerror = () => resolve(null);
+        open.onsuccess = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains('session')) {
+            db.close();
+            resolve(null);
+            return;
+          }
+          const get = db.transaction('session').objectStore('session').get('current');
+          get.onsuccess = () => {
+            db.close();
+            resolve((get.result as { token?: string } | undefined)?.token ?? null);
+          };
+          get.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        };
+      }),
+  );
+}
+
 const consoleErrors: string[] = [];
 
 test.beforeEach(({ page }) => {
@@ -43,7 +73,7 @@ test.afterEach(() => {
 
 // Три сценария (DECISIONS §9: 2–3 сценария в мобильном viewport + axe).
 
-test('English browser: decks screen, API status, accessibility', async ({ page }) => {
+test('English browser: decks screen, API status, accessibility', async ({ page, request }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, exact: true, name: 'Decks' })).toBeVisible();
   await expect(page).toHaveTitle('Decks · q-card');
@@ -59,6 +89,25 @@ test('English browser: decks screen, API status, accessibility', async ({ page }
   await expect(page.getByTestId('api-status')).toHaveText('API: ok, DB: ok (e2e)');
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
+
+  // Новый браузер получает своё пространство (M4); токен переживает перезагрузку.
+  await expect.poll(() => readDeviceToken(page)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const token = (await readDeviceToken(page))!;
+  const auth = { Authorization: `Bearer ${token}` };
+  expect((await request.get(`${API}/api/workspaces/current`, { headers: auth })).status()).toBe(
+    200,
+  );
+  expect((await request.get(`${API}/api/workspaces/current`)).status()).toBe(401);
+  expect(
+    (
+      await request.get(`${API}/api/workspaces/current`, {
+        headers: { Authorization: `Bearer ${'z'.repeat(43)}` },
+      })
+    ).status(),
+  ).toBe(401);
+  await page.reload();
+  await expect(page.getByTestId('api-status')).toHaveText('API: ok, DB: ok (e2e)');
+  expect(await readDeviceToken(page)).toBe(token);
 });
 
 test('settings: language and theme switch and survive a reload', async ({ page }) => {
