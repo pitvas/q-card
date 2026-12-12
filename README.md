@@ -39,3 +39,9 @@ npm run dev        # shared (watch) + api :3000 + web :4200
 | `npm run lint`   | Линтеры всех пакетов                 |
 | `npm run build`  | Сборка всех пакетов                  |
 | `npm run format` | Форматирование Prettier              |
+
+## Деплой
+
+Фронт — Cloudflare Pages, API — Render Free, база — Neon Free. Push в `main` с зелёным CI
+применяет миграции, выкатывает API и фронт; на каждый pull request публикуется превью фронта.
+Настройка аккаунтов и секретов — [`docs/DEPLOY.md`](docs/DEPLOY.md), переменные API — `.env.example`.
