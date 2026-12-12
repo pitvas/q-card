@@ -1,24 +1,68 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LOCAL_DB, openLocalDb, type LocalDb } from './local-db';
-import { SessionService } from './session.service';
+import { SESSION_LOCK, SessionService, type SessionLock } from './session.service';
 
 const TOKEN = 'a'.repeat(43);
 const OTHER = 'b'.repeat(43);
+const CREATE = { method: 'POST', url: '/api/workspaces' };
+
+/** Общий для «вкладок» мьютекс: заменяет `navigator.locks`, которого нет в jsdom. */
+function createMutex(): SessionLock {
+  let tail: Promise<unknown> = Promise.resolve();
+  return (fn) => {
+    const run = tail.then(fn);
+    tail = run.catch(() => undefined);
+    return run;
+  };
+}
+
+/**
+ * Отвечает на все запросы создания пространства (каждый — новым токеном), пока `until` не
+ * завершится. Возвращает число запросов: лишний POST виден как счётчик, а не как зависший тест.
+ */
+async function serveCreates(
+  controllers: HttpTestingController[],
+  until: Promise<unknown>,
+): Promise<number> {
+  let settled = false;
+  void until.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
+  let count = 0;
+  const deadline = Date.now() + 1000;
+  while (!settled && Date.now() < deadline) {
+    for (const controller of controllers) {
+      for (const request of controller.match(CREATE)) {
+        count += 1;
+        request.flush({ token: String(count).repeat(43) });
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  return count;
+}
 
 describe('SessionService', () => {
   let db: LocalDb;
   let http: HttpTestingController;
   let session: SessionService;
+  let dbName: string;
+  let lock: SessionLock;
 
   beforeEach(() => {
-    db = openLocalDb(`test-${crypto.randomUUID()}`);
+    dbName = `test-${crypto.randomUUID()}`;
+    db = openLocalDb(dbName);
+    lock = createMutex();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LOCAL_DB, useValue: db },
+        { provide: SESSION_LOCK, useValue: lock },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -32,12 +76,9 @@ describe('SessionService', () => {
 
   /** Ждёт запрос создания пространства (Dexie асинхронный) и отвечает на него. */
   async function answerCreate(token: string): Promise<void> {
-    await vi.waitFor(
-      () => http.expectOne({ method: 'POST', url: '/api/workspaces' }).flush({ token }),
-      {
-        timeout: 1000,
-      },
-    );
+    await vi.waitFor(() => http.expectOne(CREATE).flush({ token }), {
+      timeout: 1000,
+    });
   }
 
   it('creates a workspace on the first visit and stores the token', async () => {
@@ -82,5 +123,71 @@ describe('SessionService', () => {
     await db.session.put({ id: 'current', token: OTHER });
     await session.reset(TOKEN);
     await expect(session.token()).resolves.toBe(OTHER);
+  });
+
+  it('keeps one creation when a parallel 401 resets a missing token mid-flight', async () => {
+    const first = session.token();
+    const inFlight = await vi.waitFor(() => http.expectOne(CREATE), { timeout: 1000 });
+    // Вторая повторная попытка интерсептора: reset отвергнутого токена, которого уже нет в базе.
+    await session.reset(OTHER);
+    const both = Promise.all([first, session.token()]);
+    inFlight.flush({ token: TOKEN });
+    expect(await serveCreates([http], both)).toBe(0);
+    await expect(both).resolves.toEqual([TOKEN, TOKEN]);
+  });
+
+  it('creates one workspace for two tabs on the first visit', async () => {
+    // Вторая вкладка: свой HttpClient, своё соединение Dexie с той же базой, общий мьютекс.
+    const tabB = createEnvironmentInjector(
+      [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCAL_DB, useValue: openLocalDb(dbName) },
+        { provide: SESSION_LOCK, useValue: lock },
+        SessionService,
+      ],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const httpB = tabB.get(HttpTestingController);
+    const sessionB = tabB.get(SessionService);
+
+    const both = Promise.all([session.token(), sessionB.token()]);
+    const posts = await serveCreates([http, httpB], both);
+    expect(posts).toBe(1);
+    const [a, b] = await both;
+    expect(a).toBe(b);
+    expect(await db.session.get('current')).toEqual({ id: 'current', token: a });
+
+    httpB.verify();
+    tabB.get(LOCAL_DB).close();
+    tabB.destroy();
+  });
+
+  it('picks up a token another tab stored after a reset of the old one', async () => {
+    await db.session.put({ id: 'current', token: TOKEN });
+    await expect(session.token()).resolves.toBe(TOKEN);
+    // Другая вкладка уже заменила отвергнутый токен.
+    await db.session.put({ id: 'current', token: OTHER });
+    await session.reset(TOKEN);
+    await expect(session.token()).resolves.toBe(OTHER);
+  });
+
+  it('creates the workspace once when the token cannot be stored', async () => {
+    const failure = () => Promise.reject(new Error('QuotaExceededError'));
+    vi.spyOn(db.session, 'add').mockImplementation(failure as never);
+    vi.spyOn(db.session, 'put').mockImplementation(failure as never);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const tokens: string[] = [];
+    let posts = 0;
+    for (let i = 0; i < 3; i += 1) {
+      const next = session.token();
+      posts += await serveCreates([http], next);
+      tokens.push(await next);
+    }
+    expect(posts).toBe(1);
+    expect(new Set(tokens).size).toBe(1);
+    expect(warn).toHaveBeenCalled();
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(tokens[0]);
   });
 });
